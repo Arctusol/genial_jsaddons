@@ -172,6 +172,9 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 				],[
 					'name'=>'Google Analytics',
 					'filename'=>'gtag.js',
+				],[
+					'name'=>'Genial Agent',
+					'filename'=>'genial.js',
 				]
 			];
 			foreach ($list as $key => $value) {
