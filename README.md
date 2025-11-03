@@ -5,6 +5,21 @@
 [![Twitter](https://img.shields.io/badge/Twitter-TICgal-blue.svg)](https://twitter.com/ticgalcom)
 [![TICgal](https://img.shields.io/badge/Web-TICgal-blue.svg)](https://tic.gal/)
 
+## Forked Version Notice
+
+This is a modified version of the original JS Addons plugin.
+
+**Original Project:** [ticgal/jsaddons](https://github.com/ticgal/jsaddons)
+**Original Authors:** TICgal
+
+### Modifications
+
+- **2025-11-03** - Arctusol - Fork created for custom development and enhancements
+
+All modifications are released under the same GNU AGPLv3 license as the original project.
+
+---
+
  JS Addons is developed to allow the use of several useful web tools in GLPI by inserting JavaScript snippets for them to execute.  
 
 Currently, **JS Addons** supports:
@@ -15,6 +30,7 @@ Analytics:
 
 Chat:
   - [Tawk.to](https://www.tawk.to/?pid=snaotzu)
+  - [Genial Agent](https://wearegenial.com)
 
 ## How to use
 
@@ -65,6 +81,14 @@ Login to your tawk.to dashboard. Click on Administration, and choose the propert
 On Direct Chat Link there is a URL with this structure tawk.to/chat/**XXXXXXXXXXXXXXXXXXXXXXXX/XXXXXXX**
 
 Copy the string after  tawk.to/chat/ and paste it to the Tawk.to form. Activate it. The Tawk.to widget will appear on the bottom right corner of GLPI.
+
+#### Genial Agent
+
+Login to your Genial dashboard at [wearegenial.com](https://wearegenial.com). Navigate to your agent settings to find your Agent ID.
+
+The Agent ID has this structure: **cmg5bctix01jq0dpp3wb71lwc**
+
+Copy your Agent ID and paste it into the Genial Agent form. Activate it. The Genial Agent chat bubble will appear in your GLPI interface.
 
 ## Adding new Services
 
