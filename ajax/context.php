@@ -240,9 +240,14 @@ function getTicketsForUser($userId, $cfg) {
 		];
 	}
 
-	// Query tickets
+	// Build optimized query with LEFT JOINs to avoid N+1 problem
 	$query = [
-		'SELECT' => ['glpi_tickets.*'],
+		'SELECT' => [
+			'glpi_tickets.*',
+			'glpi_itilcategories.name AS category_name',
+			'glpi_entities.name AS entity_name',
+			'glpi_locations.name AS location_name'
+		],
 		'DISTINCT' => true,
 		'FROM' => 'glpi_tickets',
 		'LEFT JOIN' => [
@@ -250,6 +255,24 @@ function getTicketsForUser($userId, $cfg) {
 				'ON' => [
 					'glpi_tickets_users' => 'tickets_id',
 					'glpi_tickets' => 'id'
+				]
+			],
+			'glpi_itilcategories' => [
+				'ON' => [
+					'glpi_itilcategories' => 'id',
+					'glpi_tickets' => 'itilcategories_id'
+				]
+			],
+			'glpi_entities' => [
+				'ON' => [
+					'glpi_entities' => 'id',
+					'glpi_tickets' => 'entities_id'
+				]
+			],
+			'glpi_locations' => [
+				'ON' => [
+					'glpi_locations' => 'id',
+					'glpi_tickets' => 'locations_id'
 				]
 			]
 		],
@@ -312,25 +335,21 @@ function getTicketsForUser($userId, $cfg) {
 			$ticket['content'] = mb_substr($content, 0, 500);
 		}
 
-		// Get category if needed
+		// Get category if needed (already joined, no extra query)
 		if (!empty($cfg['tickets_field_category']) && $row['itilcategories_id']) {
-			$category = new ITILCategory();
-			if ($category->getFromDB($row['itilcategories_id'])) {
-				$ticket['category_id'] = $row['itilcategories_id'];
-				$ticket['category_name'] = $category->fields['name'];
-			}
+			$ticket['category_id'] = $row['itilcategories_id'];
+			$ticket['category_name'] = $row['category_name'];
 		}
 
-		// Get entity if needed
+		// Get entity if needed (already joined, no extra query)
 		if (!empty($cfg['tickets_field_entity'])) {
-			$entity = new Entity();
-			if ($entity->getFromDB($row['entities_id'])) {
-				$ticket['entity_id'] = $row['entities_id'];
-				$ticket['entity_name'] = $entity->fields['name'];
-			}
+			$ticket['entity_id'] = $row['entities_id'];
+			$ticket['entity_name'] = $row['entity_name'];
 		}
 
 		// Get requester if needed
+		// NOTE: This creates 1 query per ticket. For further optimization, consider fetching
+		// all requesters/assigned users in bulk after the main ticket query and mapping them back.
 		if (!empty($cfg['tickets_field_requester'])) {
 			$requesterQuery = [
 				'SELECT' => ['users_id'],
@@ -351,6 +370,7 @@ function getTicketsForUser($userId, $cfg) {
 		}
 
 		// Get assigned technician if needed
+		// NOTE: This creates 1 query per ticket. See comment above for optimization suggestion.
 		if (!empty($cfg['tickets_field_assigned'])) {
 			$assignedQuery = [
 				'SELECT' => ['users_id'],
@@ -370,13 +390,10 @@ function getTicketsForUser($userId, $cfg) {
 			}
 		}
 
-		// Get location if needed
+		// Get location if needed (already joined, no extra query)
 		if (!empty($cfg['tickets_field_location']) && $row['locations_id']) {
-			$location = new Location();
-			if ($location->getFromDB($row['locations_id'])) {
-				$ticket['location_id'] = $row['locations_id'];
-				$ticket['location_name'] = $location->fields['name'];
-			}
+			$ticket['location_id'] = $row['locations_id'];
+			$ticket['location_name'] = $row['location_name'];
 		}
 
 		$tickets[] = $ticket;
