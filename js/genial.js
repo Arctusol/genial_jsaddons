@@ -22,6 +22,7 @@
   var ctxEntity       = ##CTX_ENTITY##;
   var ctxLocation     = ##CTX_LOCATION##;
   var ctxBU           = ##CTX_BU##;
+  var ctxAssets       = ##CTX_ASSETS##;
   var maxAttempts = 30; // allow longer wait for iframe in slow/private contexts
 
   function findIframe() {
@@ -61,6 +62,9 @@
     }
     if (ctxBU && payload.business_unit !== undefined) {
       filtered.business_unit = payload.business_unit;
+    }
+    if (ctxAssets && payload.assets !== undefined) {
+      filtered.assets = payload.assets;
     }
     // Always include tickets if present
     if (payload.tickets !== undefined) {

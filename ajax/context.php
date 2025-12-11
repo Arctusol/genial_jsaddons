@@ -95,6 +95,11 @@ if (isset($_SESSION['glpiID']) && $_SESSION['glpiID']) {
 		}
 	}
 
+	// Get user assets if enabled
+	if (!empty($cfg['assets_enabled']) && isset($_SESSION['glpiID'])) {
+		$context['assets'] = getAssetsForUser($_SESSION['glpiID'], $cfg);
+	}
+
 	// Get user tickets if enabled
 	if (!empty($cfg['tickets_enabled']) && isset($_SESSION['glpiID'])) {
 		$context['tickets'] = getTicketsForUser($_SESSION['glpiID'], $cfg);
@@ -102,6 +107,81 @@ if (isset($_SESSION['glpiID']) && $_SESSION['glpiID']) {
 }
 
 echo json_encode($context);
+
+/**
+ * Retrieve assets assigned to a user (computers) with selectable fields
+ */
+function getAssetsForUser($userId, $cfg) {
+	global $DB;
+
+	$assets = [];
+	$limit = (int)($cfg['assets_limit'] ?? 3);
+	$limit = max(1, min(50, $limit));
+
+	$query = [
+		'SELECT' => [
+			'glpi_computers.id',
+			'glpi_computers.name',
+			'glpi_computers.serial',
+			'glpi_computers.entities_id',
+			'glpi_computers.locations_id',
+			'glpi_computers.date_mod',
+			'glpi_entities.name AS entity_name',
+			'glpi_locations.name AS location_name'
+		],
+		'FROM' => 'glpi_computers',
+		'LEFT JOIN' => [
+			'glpi_entities' => [
+				'ON' => [
+					'glpi_entities' => 'id',
+					'glpi_computers' => 'entities_id'
+				]
+			],
+			'glpi_locations' => [
+				'ON' => [
+					'glpi_locations' => 'id',
+					'glpi_computers' => 'locations_id'
+				]
+			]
+		],
+		'WHERE' => [
+			'glpi_computers.users_id' => $userId
+		],
+		'ORDER' => ['glpi_computers.date_mod DESC'],
+		'LIMIT' => $limit
+	];
+
+	foreach ($DB->request($query) as $row) {
+		$asset = [];
+
+		if (!empty($cfg['assets_field_id'])) {
+			$asset['id'] = $row['id'];
+		}
+		if (!empty($cfg['assets_field_name'])) {
+			$asset['name'] = $row['name'];
+		}
+		if (!empty($cfg['assets_field_serial']) && $row['serial']) {
+			$asset['serial'] = $row['serial'];
+		}
+		if (!empty($cfg['assets_field_entity'])) {
+			$asset['entity_id'] = $row['entities_id'];
+			$asset['entity_name'] = $row['entity_name'];
+		}
+		if (!empty($cfg['assets_field_location']) && $row['locations_id']) {
+			$asset['location_id'] = $row['locations_id'];
+			$asset['location_name'] = $row['location_name'];
+		}
+		if (!empty($cfg['assets_field_type'])) {
+			$asset['type'] = 'computer';
+		}
+
+		if (!empty($asset)) {
+			$assets[] = $asset;
+		}
+	}
+
+	return $assets;
+}
 
 /**
  * Retrieve tickets for a user based on configuration

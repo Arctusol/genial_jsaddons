@@ -74,6 +74,14 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 			'context_entity'               => 1,
 			'context_location'             => 1,
 			'context_business_unit'        => 1,
+			'assets_enabled'               => 1,
+			'assets_limit'                 => 3,
+			'assets_field_id'              => 1,
+			'assets_field_name'            => 1,
+			'assets_field_serial'          => 1,
+			'assets_field_entity'          => 1,
+			'assets_field_location'        => 1,
+			'assets_field_type'            => 1,
 			'tickets_enabled'              => 1,
 			'tickets_limit'                => 3,
 			'tickets_requester'            => 1,
@@ -222,7 +230,68 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 				'context_business_unit'   => __('Send business unit (comment)'),
 			];
 			foreach ($ctxFields as $field => $label) {
-				echo "<tr class='tab_bg_1'>";
+				echo "<tr class='tab_bg_1 context-fields'>";
+				echo "<td style='padding-left: 30px;'>".$label."</td>";
+				echo "<td>";
+				Dropdown::showYesNo($field, $this->fields[$field] ?? 1, -1, [
+					'use_checkbox' => true,
+				]);
+				echo "</td>";
+				echo "</tr>";
+			}
+
+			// ===== SECTION: ASSETS / HARDWARE =====
+			echo "<tr class='tab_bg_2'><th colspan='2'>";
+			echo "<h3 style='margin: 10px 0;'>".__('Assets / Hardware')."</h3>";
+			echo "</th></tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Send assigned assets');
+			$tooltip = __('Send the user\'s assigned hardware (computers) to the Genial agent');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td>";
+			echo "<td>";
+			Dropdown::showYesNo('assets_enabled', $this->fields['assets_enabled'] ?? 1, -1, [
+				'use_checkbox' => true,
+			]);
+			echo "</td>";
+			echo "</tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Assets limit')."</td>";
+			echo "<td>";
+			echo Html::input(
+				'assets_limit',
+				[
+					'value' => $this->fields['assets_limit'] ?? 3,
+					'type'  => 'number',
+					'min'   => 1,
+					'max'   => 50,
+				]
+			);
+			echo " <small>".__('Maximum number of assets to send (1-50)')."</small>";
+			echo "</td>";
+			echo "</tr>";
+
+			// Select All / Deselect All for Assets fields
+			echo "<tr class='tab_bg_1'>";
+			echo "<td colspan='2' style='padding-left: 30px;'>";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"asset-fields\", true); return false;' style='margin-right: 15px;'>".__('Select All')."</a>";
+			echo " | ";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"asset-fields\", false); return false;'>".__('Deselect All')."</a>";
+			echo "</td>";
+			echo "</tr>";
+
+			$assetFields = [
+				'assets_field_id'        => __('Include ID'),
+				'assets_field_name'      => __('Include Name'),
+				'assets_field_serial'    => __('Include Serial number'),
+				'assets_field_entity'    => __('Include Entity'),
+				'assets_field_location'  => __('Include Location'),
+				'assets_field_type'      => __('Include Type'),
+			];
+			foreach ($assetFields as $field => $label) {
+				echo "<tr class='tab_bg_1 asset-fields'>";
 				echo "<td style='padding-left: 30px;'>".$label."</td>";
 				echo "<td>";
 				Dropdown::showYesNo($field, $this->fields[$field] ?? 1, -1, [
@@ -362,6 +431,14 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 				'context_entity',
 				'context_location',
 				'context_business_unit',
+				'assets_enabled',
+				'assets_limit',
+				'assets_field_id',
+				'assets_field_name',
+				'assets_field_serial',
+				'assets_field_entity',
+				'assets_field_location',
+				'assets_field_type',
 			],
 			'FROM'=>self::getTable(),
 			'WHERE'=>[
@@ -389,7 +466,8 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 						'##CTX_PROFILE##',
 						'##CTX_ENTITY##',
 						'##CTX_LOCATION##',
-						'##CTX_BU##'
+						'##CTX_BU##',
+						'##CTX_ASSETS##'
 					],
 					[
 						$row['key'],
@@ -405,7 +483,8 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 						(int)($row['context_profile'] ?? 1),
 						(int)($row['context_entity'] ?? 1),
 						(int)($row['context_location'] ?? 1),
-						(int)($row['context_business_unit'] ?? 1)
+						(int)($row['context_business_unit'] ?? 1),
+						(int)($row['assets_enabled'] ?? 1)
 					],
 					$content
 				);
@@ -497,6 +576,27 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 			'context_business_unit'
 		];
 		foreach ($granular as $field) {
+			if (!$DB->fieldExists($table, $field)) {
+				$migration->addField($table, $field, 'bool', ['value' => 1]);
+			}
+		}
+
+		// Assets / hardware configuration
+		if (!$DB->fieldExists($table, 'assets_enabled')) {
+			$migration->addField($table, 'assets_enabled', 'bool', ['value' => 1]);
+		}
+		if (!$DB->fieldExists($table, 'assets_limit')) {
+			$migration->addField($table, 'assets_limit', 'integer', ['value' => 3]);
+		}
+		$assetFields = [
+			'assets_field_id',
+			'assets_field_name',
+			'assets_field_serial',
+			'assets_field_entity',
+			'assets_field_location',
+			'assets_field_type'
+		];
+		foreach ($assetFields as $field) {
 			if (!$DB->fieldExists($table, $field)) {
 				$migration->addField($table, $field, 'bool', ['value' => 1]);
 			}
