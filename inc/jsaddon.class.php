@@ -176,13 +176,29 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 		// Additional options for Genial Agent only.
 		if (isset($this->fields['filename']) && $this->fields['filename'] === 'genial.js') {
 
+			// JavaScript for Select All / Deselect All functionality
+			echo "<script>
+			function toggleAllCheckboxes(sectionClass, checked) {
+				var checkboxes = document.querySelectorAll('.' + sectionClass + ' input[type=\"checkbox\"]');
+				checkboxes.forEach(function(cb) {
+					cb.checked = checked ? 1 : 0;
+					// Trigger change event for GLPI's handling
+					var event = new Event('change', { bubbles: true });
+					cb.dispatchEvent(event);
+				});
+			}
+			</script>";
+
 			// ===== SECTION: COMPORTEMENT DU WIDGET =====
 			echo "<tr class='tab_bg_2'><th colspan='2'>";
 			echo "<h3 style='margin: 10px 0;'>".__('Widget Behavior')."</h3>";
 			echo "</th></tr>";
 
 			echo "<tr class='tab_bg_1'>";
-			echo "<td>".__('Auto-open Genial bubble')."</td>";
+			echo "<td>".__('Auto-open Genial bubble');
+			$tooltip = __('Automatically open the Genial chat widget when the page loads');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td>";
 			echo "<td>";
 			Dropdown::showYesNo('auto_open_enabled', $this->fields['auto_open_enabled'] ?? 0, -1, [
 				'use_checkbox' => true,
@@ -210,11 +226,23 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 			echo "</th></tr>";
 
 			echo "<tr class='tab_bg_1'>";
-			echo "<td>".__('Send GLPI context to widget')."</td>";
+			echo "<td>".__('Send GLPI context to widget');
+			$tooltip = __('Send user information (name, email, phone, etc.) to the Genial agent for personalized support');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td>";
 			echo "<td>";
 			Dropdown::showYesNo('context_enabled', $this->fields['context_enabled'] ?? 1, -1, [
 				'use_checkbox' => true,
 			]);
+			echo "</td>";
+			echo "</tr>";
+
+			// Select All / Deselect All for User Context
+			echo "<tr class='tab_bg_1'>";
+			echo "<td colspan='2' style='padding-left: 30px;'>";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"context-fields\", true); return false;' style='margin-right: 15px;'>".__('Select All')."</a>";
+			echo " | ";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"context-fields\", false); return false;'>".__('Deselect All')."</a>";
 			echo "</td>";
 			echo "</tr>";
 
