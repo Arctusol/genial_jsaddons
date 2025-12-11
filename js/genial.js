@@ -9,26 +9,103 @@
 // Inject GLPI user context into Genial iframe once loaded.
 (function () {
   var ctxUrl = (window.CFG_GLPI ? window.CFG_GLPI.root_doc : '') + '/' + GLPI_PLUGINS_PATH.jsaddons + '/ajax/context.php';
-  var maxAttempts = 12;
+  var autoOpenEnabled = ##AUTO_OPEN_ENABLED##; // 0/1 configured in plugin settings
+  var autoOpenDelayMs = ##AUTO_OPEN_DELAY_MS##; // delay in ms
+  var contextEnabled  = ##CONTEXT_ENABLED##; // 0/1 configured in plugin settings
+  var ctxUserId       = ##CTX_USER_ID##;
+  var ctxFirstname    = ##CTX_FIRSTNAME##;
+  var ctxLastname     = ##CTX_LASTNAME##;
+  var ctxEmail        = ##CTX_EMAIL##;
+  var ctxPhone        = ##CTX_PHONE##;
+  var ctxMobile       = ##CTX_MOBILE##;
+  var ctxProfile      = ##CTX_PROFILE##;
+  var ctxEntity       = ##CTX_ENTITY##;
+  var ctxLocation     = ##CTX_LOCATION##;
+  var ctxBU           = ##CTX_BU##;
+  var maxAttempts = 30; // allow longer wait for iframe in slow/private contexts
 
   function findIframe() {
     return document.querySelector('.chat-widget-box iframe') || document.querySelector('iframe[src*="wearegenial"]');
   }
 
+  function filterContext(payload) {
+    var filtered = {};
+    if (ctxUserId && payload.user_id !== undefined) {
+      filtered.user_id = payload.user_id;
+    }
+    if (ctxFirstname && payload.firstname !== undefined) {
+      filtered.firstname = payload.firstname;
+    }
+    if (ctxLastname && payload.lastname !== undefined) {
+      filtered.lastname = payload.lastname;
+    }
+    if (ctxEmail && payload.email !== undefined) {
+      filtered.email = payload.email;
+    }
+    if (ctxPhone && payload.phone !== undefined) {
+      filtered.phone = payload.phone;
+    }
+    if (ctxMobile && payload.mobile !== undefined) {
+      filtered.mobile = payload.mobile;
+    }
+    if (ctxProfile && payload.profile_name !== undefined) {
+      filtered.profile_name = payload.profile_name;
+    }
+    if (ctxEntity && payload.entity_id !== undefined) {
+      filtered.entity_id = payload.entity_id;
+      filtered.entity_name = payload.entity_name;
+    }
+    if (ctxLocation && payload.location_id !== undefined) {
+      filtered.location_id = payload.location_id;
+      filtered.location_name = payload.location_name;
+    }
+    if (ctxBU && payload.business_unit !== undefined) {
+      filtered.business_unit = payload.business_unit;
+    }
+    // Always include tickets if present
+    if (payload.tickets !== undefined) {
+      filtered.tickets = payload.tickets;
+    }
+    return filtered;
+  }
+
   function trySend(payload, attemptsLeft) {
     var iframe = findIframe();
     if (iframe && iframe.contentWindow) {
-      iframe.contentWindow.postMessage({ type: 'contextData', payload: JSON.stringify(payload) }, '*');
-      return;
+      var send = function () {
+        if (contextEnabled) {
+          iframe.contentWindow.postMessage({ type: 'contextData', payload: JSON.stringify(filterContext(payload)) }, '*');
+        }
+      };
+      // Send now and also after iframe load if it fires later
+      send();
+      if (!iframe.dataset.genialLoadHooked) {
+        iframe.dataset.genialLoadHooked = '1';
+        iframe.addEventListener('load', function () { send(); }, { once: true });
+      }
+    } else if (attemptsLeft > 0) {
+      setTimeout(function () { trySend(payload, attemptsLeft - 1); }, 200);
     }
-    if (attemptsLeft > 0) {
-      setTimeout(function () { trySend(payload, attemptsLeft - 1); }, 1000);
-    } else if (console && console.warn) {
-      console.warn('[Genial] iframe not found, context not sent');
+  }
+
+  // Optional auto-open: click the Genial bubble button after configured delay.
+  function setupAutoOpen() {
+    if (autoOpenEnabled) {
+      setTimeout(function () {
+        var bubbleButton = document.querySelector('.chat-widget-button-genial');
+        if (bubbleButton) {
+          bubbleButton.click();
+        }
+      }, autoOpenDelayMs);
     }
   }
 
   function init() {
+    if (!contextEnabled) {
+      trySend({}, maxAttempts);
+      setupAutoOpen();
+      return;
+    }
     fetch(ctxUrl, { credentials: 'include' })
       .then(function (res) {
         if (!res.ok) { throw new Error('Context fetch failed: ' + res.status); }
@@ -37,9 +114,11 @@
       .then(function (ctx) {
         window.GENIAL_CONTEXT = ctx;
         trySend(ctx, maxAttempts);
+        setupAutoOpen();
       })
       .catch(function (err) {
         if (console && console.warn) { console.warn('[Genial] Context unavailable', err); }
+        setupAutoOpen();
       });
   }
 

@@ -58,6 +58,63 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 
 		return false;
 	}
+    
+	public static function getGenialConfig() {
+		global $DB;
+		$table = self::getTable();
+		$defaults = [
+			'context_enabled'              => 1,
+			'context_user_id'              => 1,
+			'context_firstname'            => 1,
+			'context_lastname'             => 1,
+			'context_email'                => 1,
+			'context_phone'                => 1,
+			'context_mobile'               => 1,
+			'context_profile'              => 1,
+			'context_entity'               => 1,
+			'context_location'             => 1,
+			'context_business_unit'        => 1,
+			'tickets_enabled'              => 1,
+			'tickets_limit'                => 3,
+			'tickets_requester'            => 1,
+			'tickets_assigned'             => 1,
+			'tickets_observer'             => 0,
+			'tickets_status_new'           => 1,
+			'tickets_status_assigned'      => 1,
+			'tickets_status_planned'       => 1,
+			'tickets_status_pending'       => 1,
+			'tickets_status_solved'        => 0,
+			'tickets_status_closed'        => 0,
+			'tickets_field_id'             => 1,
+			'tickets_field_title'          => 1,
+			'tickets_field_status'         => 1,
+			'tickets_field_priority'       => 1,
+			'tickets_field_category'       => 1,
+			'tickets_field_urgency'        => 1,
+			'tickets_field_impact'         => 1,
+			'tickets_field_date'           => 1,
+			'tickets_field_closedate'      => 1,
+			'tickets_field_solvedate'      => 1,
+			'tickets_field_description'    => 1,
+			'tickets_field_entity'         => 1,
+			'tickets_field_requester'      => 1,
+			'tickets_field_assigned'       => 1,
+			'tickets_field_location'       => 1,
+		];
+		$query = [
+			'SELECT' => array_keys($defaults),
+			'FROM'   => $table,
+			'WHERE'  => [
+				'is_active' => 1,
+				'filename'  => 'genial.js'
+			],
+			'LIMIT'  => 1
+		];
+		foreach ($DB->request($query) as $row) {
+			return array_merge($defaults, $row);
+		}
+		return $defaults;
+	}
 
 	function rawSearchOptions(){
 		$tab=parent::rawSearchOptions();
@@ -107,6 +164,175 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 		echo "</td>";
 		echo "</tr>";
 
+		// Additional options for Genial Agent only.
+		if (isset($this->fields['filename']) && $this->fields['filename'] === 'genial.js') {
+
+			// ===== SECTION: COMPORTEMENT DU WIDGET =====
+			echo "<tr class='tab_bg_2'><th colspan='2'>";
+			echo "<h3 style='margin: 10px 0;'>".__('Widget Behavior')."</h3>";
+			echo "</th></tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Auto-open Genial bubble')."</td>";
+			echo "<td>";
+			Dropdown::showYesNo('auto_open_enabled', $this->fields['auto_open_enabled'] ?? 0, -1, [
+				'use_checkbox' => true,
+			]);
+			echo "</td>";
+			echo "</tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Auto-open delay (ms)')."</td>";
+			echo "<td>";
+			echo Html::input(
+				'auto_open_delay_ms',
+				[
+					'value' => $this->fields['auto_open_delay_ms'] ?? 3000,
+					'type'  => 'number',
+					'min'   => 0,
+				]
+			);
+			echo "</td>";
+			echo "</tr>";
+
+			// ===== SECTION: CONTEXTE UTILISATEUR =====
+			echo "<tr class='tab_bg_2'><th colspan='2'>";
+			echo "<h3 style='margin: 10px 0;'>".__('User Context')."</h3>";
+			echo "</th></tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Send GLPI context to widget')."</td>";
+			echo "<td>";
+			Dropdown::showYesNo('context_enabled', $this->fields['context_enabled'] ?? 1, -1, [
+				'use_checkbox' => true,
+			]);
+			echo "</td>";
+			echo "</tr>";
+
+			$ctxFields = [
+				'context_user_id'        => __('Send user id'),
+				'context_firstname'       => __('Send first name'),
+				'context_lastname'        => __('Send last name'),
+				'context_email'           => __('Send email'),
+				'context_phone'           => __('Send phone'),
+				'context_mobile'          => __('Send mobile'),
+				'context_profile'         => __('Send profile'),
+				'context_entity'          => __('Send entity'),
+				'context_location'        => __('Send location'),
+				'context_business_unit'   => __('Send business unit (comment)'),
+			];
+			foreach ($ctxFields as $field => $label) {
+				echo "<tr class='tab_bg_1'>";
+				echo "<td style='padding-left: 30px;'>".$label."</td>";
+				echo "<td>";
+				Dropdown::showYesNo($field, $this->fields[$field] ?? 1, -1, [
+					'use_checkbox' => true,
+				]);
+				echo "</td>";
+				echo "</tr>";
+			}
+
+			// ===== SECTION: TICKETS =====
+			echo "<tr class='tab_bg_2'><th colspan='2'>";
+			echo "<h3 style='margin: 10px 0;'>".__('Tickets Configuration')."</h3>";
+			echo "</th></tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Send user tickets')."</td>";
+			echo "<td>";
+			Dropdown::showYesNo('tickets_enabled', $this->fields['tickets_enabled'] ?? 1, -1, [
+				'use_checkbox' => true,
+			]);
+			echo "</td>";
+			echo "</tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Tickets limit')."</td>";
+			echo "<td>";
+			echo Html::input(
+				'tickets_limit',
+				[
+					'value' => $this->fields['tickets_limit'] ?? 3,
+					'type'  => 'number',
+					'min'   => 1,
+					'max'   => 100,
+				]
+			);
+			echo " <small>".__('Maximum number of tickets to send (1-100)')."</small>";
+			echo "</td>";
+			echo "</tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Ticket types to include')."</td>";
+			echo "<td>";
+			echo "<label><input type='checkbox' name='tickets_requester' value='1' "
+				. (($this->fields['tickets_requester'] ?? 1) ? 'checked' : '') . "> "
+				. __('As requester (creator)')."</label><br>";
+			echo "<label><input type='checkbox' name='tickets_assigned' value='1' "
+				. (($this->fields['tickets_assigned'] ?? 1) ? 'checked' : '') . "> "
+				. __('Assigned to user (technician)')."</label><br>";
+			echo "<label><input type='checkbox' name='tickets_observer' value='1' "
+				. (($this->fields['tickets_observer'] ?? 0) ? 'checked' : '') . "> "
+				. __('As observer')."</label>";
+			echo "</td>";
+			echo "</tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Ticket status filter')."</td>";
+			echo "<td>";
+			echo "<label><input type='checkbox' name='tickets_status_new' value='1' "
+				. (($this->fields['tickets_status_new'] ?? 1) ? 'checked' : '') . "> "
+				. __('New')."</label> ";
+			echo "<label><input type='checkbox' name='tickets_status_assigned' value='1' "
+				. (($this->fields['tickets_status_assigned'] ?? 1) ? 'checked' : '') . "> "
+				. __('Processing (assigned)')."</label> ";
+			echo "<label><input type='checkbox' name='tickets_status_planned' value='1' "
+				. (($this->fields['tickets_status_planned'] ?? 1) ? 'checked' : '') . "> "
+				. __('Processing (planned)')."</label><br>";
+			echo "<label><input type='checkbox' name='tickets_status_pending' value='1' "
+				. (($this->fields['tickets_status_pending'] ?? 1) ? 'checked' : '') . "> "
+				. __('Pending')."</label> ";
+			echo "<label><input type='checkbox' name='tickets_status_solved' value='1' "
+				. (($this->fields['tickets_status_solved'] ?? 0) ? 'checked' : '') . "> "
+				. __('Solved')."</label> ";
+			echo "<label><input type='checkbox' name='tickets_status_closed' value='1' "
+				. (($this->fields['tickets_status_closed'] ?? 0) ? 'checked' : '') . "> "
+				. __('Closed')."</label>";
+			echo "</td>";
+			echo "</tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Ticket fields to include')."</td>";
+			echo "<td>";
+			$ticketFields = [
+				'tickets_field_id'          => __('ID'),
+				'tickets_field_title'       => __('Title'),
+				'tickets_field_status'      => __('Status'),
+				'tickets_field_priority'    => __('Priority'),
+				'tickets_field_category'    => __('Category'),
+				'tickets_field_urgency'     => __('Urgency'),
+				'tickets_field_impact'      => __('Impact'),
+				'tickets_field_date'        => __('Opening date'),
+				'tickets_field_closedate'   => __('Close date'),
+				'tickets_field_solvedate'   => __('Resolution date'),
+				'tickets_field_description' => __('Description'),
+				'tickets_field_entity'      => __('Entity'),
+				'tickets_field_requester'   => __('Requester'),
+				'tickets_field_assigned'    => __('Assigned to'),
+				'tickets_field_location'    => __('Location'),
+			];
+			$i = 0;
+			foreach ($ticketFields as $field => $label) {
+				if ($i % 3 === 0 && $i > 0) echo "<br>";
+				echo "<label style='display: inline-block; min-width: 180px;'><input type='checkbox' name='$field' value='1' "
+					. (($this->fields[$field] ?? 1) ? 'checked' : '') . "> "
+					. $label."</label> ";
+				$i++;
+			}
+			echo "</td>";
+			echo "</tr>";
+		}
+
 		if ($canedit) {
 			$this->showFormButtons($options);
 		}else{
@@ -123,6 +349,19 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 			'SELECT'=>[
 				'filename',
 				'key',
+				'auto_open_enabled',
+				'auto_open_delay_ms',
+				'context_enabled',
+				'context_user_id',
+				'context_firstname',
+				'context_lastname',
+				'context_email',
+				'context_phone',
+				'context_mobile',
+				'context_profile',
+				'context_entity',
+				'context_location',
+				'context_business_unit',
 			],
 			'FROM'=>self::getTable(),
 			'WHERE'=>[
@@ -135,7 +374,41 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 			$file=Plugin::getPhpDir('jsaddons')."/js/".$row['filename'];
 			if (file_exists($file)) {
 				$content=file_get_contents($file);
-				$script[]=str_replace("##KEY##", $row['key'], $content);
+				$script[]=str_replace(
+					[
+						'##KEY##',
+						'##AUTO_OPEN_ENABLED##',
+						'##AUTO_OPEN_DELAY_MS##',
+						'##CONTEXT_ENABLED##',
+						'##CTX_USER_ID##',
+						'##CTX_FIRSTNAME##',
+						'##CTX_LASTNAME##',
+						'##CTX_EMAIL##',
+						'##CTX_PHONE##',
+						'##CTX_MOBILE##',
+						'##CTX_PROFILE##',
+						'##CTX_ENTITY##',
+						'##CTX_LOCATION##',
+						'##CTX_BU##'
+					],
+					[
+						$row['key'],
+						(int)($row['auto_open_enabled'] ?? 0),
+						(int)($row['auto_open_delay_ms'] ?? 3000),
+						(int)($row['context_enabled'] ?? 1),
+						(int)($row['context_user_id'] ?? 1),
+						(int)($row['context_firstname'] ?? 1),
+						(int)($row['context_lastname'] ?? 1),
+						(int)($row['context_email'] ?? 1),
+						(int)($row['context_phone'] ?? 1),
+						(int)($row['context_mobile'] ?? 1),
+						(int)($row['context_profile'] ?? 1),
+						(int)($row['context_entity'] ?? 1),
+						(int)($row['context_location'] ?? 1),
+						(int)($row['context_business_unit'] ?? 1)
+					],
+					$content
+				);
 			}
 		}
 		return $script;
@@ -182,6 +455,108 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 					'name'=>$value['name'],
 					'filename'=>$value['filename']
 				]);
+			}
+		}
+
+		// Schema updates for auto-open options
+		if (!$DB->fieldExists($table, 'auto_open_enabled')) {
+			$migration->addField(
+				$table,
+				'auto_open_enabled',
+				'bool',
+				['value' => 0]
+			);
+		}
+		if (!$DB->fieldExists($table, 'auto_open_delay_ms')) {
+			$migration->addField(
+				$table,
+				'auto_open_delay_ms',
+				'integer',
+				['value' => 3000]
+			);
+		}
+		if (!$DB->fieldExists($table, 'context_enabled')) {
+			$migration->addField(
+				$table,
+				'context_enabled',
+				'bool',
+				['value' => 1]
+			);
+		}
+		// Granular context controls
+		$granular = [
+			'context_user_id',
+			'context_firstname',
+			'context_lastname',
+			'context_email',
+			'context_phone',
+			'context_mobile',
+			'context_profile',
+			'context_entity',
+			'context_location',
+			'context_business_unit'
+		];
+		foreach ($granular as $field) {
+			if (!$DB->fieldExists($table, $field)) {
+				$migration->addField($table, $field, 'bool', ['value' => 1]);
+			}
+		}
+
+		// Tickets configuration fields
+		if (!$DB->fieldExists($table, 'tickets_enabled')) {
+			$migration->addField($table, 'tickets_enabled', 'bool', ['value' => 1]);
+		}
+		if (!$DB->fieldExists($table, 'tickets_limit')) {
+			$migration->addField($table, 'tickets_limit', 'integer', ['value' => 3]);
+		}
+
+		// Tickets type filters
+		$ticketTypes = ['tickets_requester', 'tickets_assigned', 'tickets_observer'];
+		foreach ($ticketTypes as $field) {
+			if (!$DB->fieldExists($table, $field)) {
+				$defaultValue = ($field === 'tickets_observer') ? 0 : 1;
+				$migration->addField($table, $field, 'bool', ['value' => $defaultValue]);
+			}
+		}
+
+		// Tickets status filters
+		$ticketStatuses = [
+			'tickets_status_new',
+			'tickets_status_assigned',
+			'tickets_status_planned',
+			'tickets_status_pending',
+			'tickets_status_solved',
+			'tickets_status_closed'
+		];
+		foreach ($ticketStatuses as $field) {
+			if (!$DB->fieldExists($table, $field)) {
+				// By default, show open tickets (new, assigned, planned, pending)
+				$defaultValue = in_array($field, ['tickets_status_solved', 'tickets_status_closed']) ? 0 : 1;
+				$migration->addField($table, $field, 'bool', ['value' => $defaultValue]);
+			}
+		}
+
+		// Tickets field inclusions
+		$ticketFields = [
+			'tickets_field_id',
+			'tickets_field_title',
+			'tickets_field_status',
+			'tickets_field_priority',
+			'tickets_field_category',
+			'tickets_field_urgency',
+			'tickets_field_impact',
+			'tickets_field_date',
+			'tickets_field_closedate',
+			'tickets_field_solvedate',
+			'tickets_field_description',
+			'tickets_field_entity',
+			'tickets_field_requester',
+			'tickets_field_assigned',
+			'tickets_field_location'
+		];
+		foreach ($ticketFields as $field) {
+			if (!$DB->fieldExists($table, $field)) {
+				$migration->addField($table, $field, 'bool', ['value' => 1]);
 			}
 		}
 	}

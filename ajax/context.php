@@ -39,25 +39,40 @@ Html::header_nocache();
 
 Session::checkLoginUser();
 
+$cfg = PluginJsaddonsJsaddon::getGenialConfig();
+
 $context = [];
 
 if (isset($_SESSION['glpiID']) && $_SESSION['glpiID']) {
 	$user = new User();
 	if ($user->getFromDB($_SESSION['glpiID'])) {
-		$context['user_id'] = $user->fields['id'];
-		$context['firstname'] = $user->fields['firstname'] ?? '';
-		$context['lastname'] = $user->fields['realname'] ?? '';
-		$context['email'] = UserEmail::getDefaultForUser($user->fields['id']);
-		$context['phone'] = $user->fields['phone'] ?? '';
-		$context['mobile'] = $user->fields['mobile'] ?? '';
+		if (!empty($cfg['context_user_id'])) {
+			$context['user_id'] = $user->fields['id'];
+		}
+		if (!empty($cfg['context_firstname'])) {
+			$context['firstname'] = $user->fields['firstname'] ?? '';
+		}
+		if (!empty($cfg['context_lastname'])) {
+			$context['lastname'] = $user->fields['realname'] ?? '';
+		}
+		if (!empty($cfg['context_email'])) {
+			$context['email'] = UserEmail::getDefaultForUser($user->fields['id']);
+		}
+
+		if (!empty($cfg['context_phone'])) {
+			$context['phone'] = $user->fields['phone'] ?? '';
+		}
+		if (!empty($cfg['context_mobile'])) {
+			$context['mobile'] = $user->fields['mobile'] ?? '';
+		}
 
 		// Get current profile name
-		if (isset($_SESSION['glpiactiveprofile']['name'])) {
+		if (!empty($cfg['context_profile']) && isset($_SESSION['glpiactiveprofile']['name'])) {
 			$context['profile_name'] = $_SESSION['glpiactiveprofile']['name'];
 		}
 
 		// Get current entity name
-		if (isset($_SESSION['glpiactive_entity'])) {
+		if (!empty($cfg['context_entity']) && isset($_SESSION['glpiactive_entity'])) {
 			$entity = new Entity();
 			if ($entity->getFromDB($_SESSION['glpiactive_entity'])) {
 				$context['entity_id'] = $_SESSION['glpiactive_entity'];
@@ -66,7 +81,7 @@ if (isset($_SESSION['glpiID']) && $_SESSION['glpiID']) {
 		}
 
 		// Get location if available
-		if (!empty($user->fields['locations_id'])) {
+		if (!empty($cfg['context_location']) && !empty($user->fields['locations_id'])) {
 			$location = new Location();
 			if ($location->getFromDB($user->fields['locations_id'])) {
 				$context['location_id'] = $user->fields['locations_id'];
@@ -75,102 +90,217 @@ if (isset($_SESSION['glpiID']) && $_SESSION['glpiID']) {
 		}
 
 		// Get user title/business unit if available (using comment field as business unit)
-		$context['business_unit'] = $user->fields['comment'] ?? '';
-	}
-}
-
-// Also include last tickets (requester/assigned/observer or group-assigned)
-global $DB;
-$uid    = Session::getLoginUserID();
-$limit  = min(10, max(1, (int)($_GET['limit'] ?? 5)));
-$offset = max(0, (int)($_GET['offset'] ?? 0));
-
-$groupIds = [];
-$gq = "SELECT groups_id FROM glpi_groups_users WHERE users_id = $uid";
-foreach ($DB->request($gq) as $g) {
-	$groupIds[] = (int)$g['groups_id'];
-}
-
-$groupClause = '';
-$groupJoin   = '';
-if (!empty($groupIds)) {
-	$groupList   = implode(',', $groupIds);
-	$groupJoin   = " LEFT JOIN glpi_groups_tickets ggt ON ggt.tickets_id = t.id AND ggt.groups_id IN ($groupList)";
-	$groupClause = " OR ggt.groups_id IS NOT NULL";
-}
-
-$sql = "
-SELECT DISTINCT t.id,
-	   t.name,
-	   t.content,
-	   t.status,
-	   t.date_creation,
-	   t.date_mod,
-	   t.solvedate,
-	   t.closedate,
-	   t.entities_id
-FROM glpi_tickets t
-JOIN glpi_tickets_users tu ON tu.tickets_id = t.id
-" . $groupJoin . "
-WHERE tu.users_id = $uid
-  AND tu.type IN (" . Ticket_User::REQUESTER . ", " . Ticket_User::ASSIGN . ", " . Ticket_User::OBSERVER . ")
-  " . $groupClause . "
-ORDER BY t.date_mod DESC
-LIMIT $limit OFFSET $offset
-";
-
-$tickets = [];
-$ticketIds = [];
-foreach ($DB->request($sql) as $row) {
-	$ticketIds[] = (int)$row['id'];
-	$row['status_label'] = Ticket::getStatus($row['status']);
-	$tickets[$row['id']] = $row;
-}
-
-if (!empty($ticketIds)) {
-	$idList = implode(',', $ticketIds);
-
-	$followups = [];
-	$fq = "SELECT ticket_id, date, users_id, content FROM glpi_ticketfollowups WHERE ticket_id IN ($idList) ORDER BY date DESC";
-	foreach ($DB->request($fq) as $row) {
-		$followups[$row['ticket_id']][] = [
-			'date'    => $row['date'],
-			'user_id' => $row['users_id'],
-			'content' => $row['content'],
-			'kind'    => 'followup',
-		];
-	}
-
-	$tasks = [];
-	$tq = "SELECT tickets_id AS ticket_id, date, users_id, content, actiontime FROM glpi_tickettasks WHERE tickets_id IN ($idList) ORDER BY date DESC";
-	foreach ($DB->request($tq) as $row) {
-		$tasks[$row['ticket_id']][] = [
-			'date'       => $row['date'],
-			'user_id'    => $row['users_id'],
-			'content'    => $row['content'],
-			'actiontime' => $row['actiontime'],
-			'kind'       => 'task',
-		];
-	}
-
-	foreach ($tickets as $id => &$ticket) {
-		$timeline = [];
-		if (!empty($followups[$id])) {
-			$timeline = array_merge($timeline, $followups[$id]);
+		if (!empty($cfg['context_business_unit'])) {
+			$context['business_unit'] = $user->fields['comment'] ?? '';
 		}
-		if (!empty($tasks[$id])) {
-			$timeline = array_merge($timeline, $tasks[$id]);
-		}
-		usort($timeline, function ($a, $b) {
-			return strcmp($b['date'], $a['date']);
-		});
-		$ticket['timeline'] = $timeline;
 	}
-	unset($ticket);
-}
 
-$context['tickets'] = array_values($tickets);
-$context['tickets_limit'] = $limit;
-$context['tickets_offset'] = $offset;
+	// Get user tickets if enabled
+	if (!empty($cfg['tickets_enabled']) && isset($_SESSION['glpiID'])) {
+		$context['tickets'] = getTicketsForUser($_SESSION['glpiID'], $cfg);
+	}
+}
 
 echo json_encode($context);
+
+/**
+ * Retrieve tickets for a user based on configuration
+ */
+function getTicketsForUser($userId, $cfg) {
+	global $DB;
+
+	$tickets = [];
+	$limit = (int)($cfg['tickets_limit'] ?? 3);
+	$limit = max(1, min(100, $limit)); // Ensure between 1-100
+
+	// Build status filter
+	$statusFilter = [];
+	if (!empty($cfg['tickets_status_new'])) $statusFilter[] = Ticket::INCOMING;
+	if (!empty($cfg['tickets_status_assigned'])) $statusFilter[] = Ticket::ASSIGNED;
+	if (!empty($cfg['tickets_status_planned'])) $statusFilter[] = Ticket::PLANNED;
+	if (!empty($cfg['tickets_status_pending'])) $statusFilter[] = Ticket::WAITING;
+	if (!empty($cfg['tickets_status_solved'])) $statusFilter[] = Ticket::SOLVED;
+	if (!empty($cfg['tickets_status_closed'])) $statusFilter[] = Ticket::CLOSED;
+
+	if (empty($statusFilter)) {
+		// If no status selected, default to open tickets
+		$statusFilter = [Ticket::INCOMING, Ticket::ASSIGNED, Ticket::PLANNED, Ticket::WAITING];
+	}
+
+	// Build type filter (requester, assigned, observer)
+	$typeConditions = [];
+	if (!empty($cfg['tickets_requester'])) {
+		$typeConditions[] = [
+			'glpi_tickets_users.users_id' => $userId,
+			'glpi_tickets_users.type' => CommonITILActor::REQUESTER
+		];
+	}
+	if (!empty($cfg['tickets_assigned'])) {
+		$typeConditions[] = [
+			'glpi_tickets_users.users_id' => $userId,
+			'glpi_tickets_users.type' => CommonITILActor::ASSIGN
+		];
+	}
+	if (!empty($cfg['tickets_observer'])) {
+		$typeConditions[] = [
+			'glpi_tickets_users.users_id' => $userId,
+			'glpi_tickets_users.type' => CommonITILActor::OBSERVER
+		];
+	}
+
+	if (empty($typeConditions)) {
+		// If no type selected, default to requester and assigned
+		$typeConditions[] = [
+			'glpi_tickets_users.users_id' => $userId,
+			'glpi_tickets_users.type' => CommonITILActor::REQUESTER
+		];
+		$typeConditions[] = [
+			'glpi_tickets_users.users_id' => $userId,
+			'glpi_tickets_users.type' => CommonITILActor::ASSIGN
+		];
+	}
+
+	// Query tickets
+	$query = [
+		'SELECT' => ['glpi_tickets.*'],
+		'DISTINCT' => true,
+		'FROM' => 'glpi_tickets',
+		'LEFT JOIN' => [
+			'glpi_tickets_users' => [
+				'ON' => [
+					'glpi_tickets_users' => 'tickets_id',
+					'glpi_tickets' => 'id'
+				]
+			]
+		],
+		'WHERE' => [
+			'OR' => $typeConditions,
+			'glpi_tickets.status' => $statusFilter
+		],
+		'ORDER' => ['glpi_tickets.date_mod DESC'],
+		'LIMIT' => $limit
+	];
+
+	foreach ($DB->request($query) as $row) {
+		$ticket = [];
+
+		// Add fields based on configuration
+		if (!empty($cfg['tickets_field_id'])) {
+			$ticket['id'] = $row['id'];
+		}
+		if (!empty($cfg['tickets_field_title'])) {
+			$ticket['name'] = $row['name'];
+		}
+		if (!empty($cfg['tickets_field_status'])) {
+			$ticket['status'] = $row['status'];
+			$ticket['status_name'] = Ticket::getStatus($row['status']);
+		}
+		if (!empty($cfg['tickets_field_priority'])) {
+			$ticket['priority'] = $row['priority'];
+			$ticket['priority_name'] = Ticket::getPriorityName($row['priority']);
+		}
+		if (!empty($cfg['tickets_field_urgency'])) {
+			$ticket['urgency'] = $row['urgency'];
+			$ticket['urgency_name'] = Ticket::getUrgencyName($row['urgency']);
+		}
+		if (!empty($cfg['tickets_field_impact'])) {
+			$ticket['impact'] = $row['impact'];
+			$ticket['impact_name'] = Ticket::getImpactName($row['impact']);
+		}
+		if (!empty($cfg['tickets_field_date'])) {
+			$ticket['date'] = $row['date'];
+		}
+		if (!empty($cfg['tickets_field_closedate']) && $row['closedate']) {
+			$ticket['closedate'] = $row['closedate'];
+		}
+		if (!empty($cfg['tickets_field_solvedate']) && $row['solvedate']) {
+			$ticket['solvedate'] = $row['solvedate'];
+		}
+		if (!empty($cfg['tickets_field_description'])) {
+			// Clean HTML content: decode entities, strip tags, clean whitespace
+			$content = $row['content'];
+			// Decode HTML entities (&#60; -> <, etc.)
+			$content = html_entity_decode($content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+			// Remove base64 images (data:image/...)
+			$content = preg_replace('/<img[^>]+src="data:image\/[^"]+"/i', '[Image removed]', $content);
+			// Remove HTML tags
+			$content = strip_tags($content);
+			// Remove extra whitespace and newlines
+			$content = preg_replace('/\s+/', ' ', $content);
+			// Trim and limit length
+			$content = trim($content);
+			$ticket['content'] = mb_substr($content, 0, 500);
+		}
+
+		// Get category if needed
+		if (!empty($cfg['tickets_field_category']) && $row['itilcategories_id']) {
+			$category = new ITILCategory();
+			if ($category->getFromDB($row['itilcategories_id'])) {
+				$ticket['category_id'] = $row['itilcategories_id'];
+				$ticket['category_name'] = $category->fields['name'];
+			}
+		}
+
+		// Get entity if needed
+		if (!empty($cfg['tickets_field_entity'])) {
+			$entity = new Entity();
+			if ($entity->getFromDB($row['entities_id'])) {
+				$ticket['entity_id'] = $row['entities_id'];
+				$ticket['entity_name'] = $entity->fields['name'];
+			}
+		}
+
+		// Get requester if needed
+		if (!empty($cfg['tickets_field_requester'])) {
+			$requesterQuery = [
+				'SELECT' => ['users_id'],
+				'FROM' => 'glpi_tickets_users',
+				'WHERE' => [
+					'tickets_id' => $row['id'],
+					'type' => CommonITILActor::REQUESTER
+				],
+				'LIMIT' => 1
+			];
+			foreach ($DB->request($requesterQuery) as $reqRow) {
+				$reqUser = new User();
+				if ($reqUser->getFromDB($reqRow['users_id'])) {
+					$ticket['requester_id'] = $reqRow['users_id'];
+					$ticket['requester_name'] = $reqUser->getFriendlyName();
+				}
+			}
+		}
+
+		// Get assigned technician if needed
+		if (!empty($cfg['tickets_field_assigned'])) {
+			$assignedQuery = [
+				'SELECT' => ['users_id'],
+				'FROM' => 'glpi_tickets_users',
+				'WHERE' => [
+					'tickets_id' => $row['id'],
+					'type' => CommonITILActor::ASSIGN
+				],
+				'LIMIT' => 1
+			];
+			foreach ($DB->request($assignedQuery) as $assignRow) {
+				$assignUser = new User();
+				if ($assignUser->getFromDB($assignRow['users_id'])) {
+					$ticket['assigned_id'] = $assignRow['users_id'];
+					$ticket['assigned_name'] = $assignUser->getFriendlyName();
+				}
+			}
+		}
+
+		// Get location if needed
+		if (!empty($cfg['tickets_field_location']) && $row['locations_id']) {
+			$location = new Location();
+			if ($location->getFromDB($row['locations_id'])) {
+				$ticket['location_id'] = $row['locations_id'];
+				$ticket['location_name'] = $location->fields['name'];
+			}
+		}
+
+		$tickets[] = $ticket;
+	}
+
+	return $tickets;
+}
