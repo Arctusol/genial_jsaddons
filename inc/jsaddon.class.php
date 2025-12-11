@@ -108,6 +108,7 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 			'tickets_field_requester'      => 1,
 			'tickets_field_assigned'       => 1,
 			'tickets_field_location'       => 1,
+			'tickets_profile_filter'       => 0,
 		];
 		$query = [
 			'SELECT' => array_keys($defaults),
@@ -307,7 +308,10 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 			echo "</th></tr>";
 
 			echo "<tr class='tab_bg_1'>";
-			echo "<td>".__('Send user tickets')."</td>";
+			echo "<td>".__('Send user tickets');
+			$tooltip = __('Send the user\'s tickets to the Genial agent so it can provide support based on their ticket history');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td>";
 			echo "<td>";
 			Dropdown::showYesNo('tickets_enabled', $this->fields['tickets_enabled'] ?? 1, -1, [
 				'use_checkbox' => true,
@@ -331,73 +335,147 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 			echo "</td>";
 			echo "</tr>";
 
+			// SUB-SECTION: Ticket Types
+			echo "<tr class='tab_bg_2'><td colspan='2' style='padding: 8px 15px;'>";
+			echo "<strong>".__('Ticket Types')."</strong>";
+			$tooltip = __('Choose which types of tickets to send based on the user\'s role in the ticket (requester, assigned technician, or observer)');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td></tr>";
+
+			// Select All / Deselect All for Ticket Types
 			echo "<tr class='tab_bg_1'>";
-			echo "<td>".__('Ticket types to include')."</td>";
-			echo "<td>";
-			echo "<label><input type='checkbox' name='tickets_requester' value='1' "
-				. (($this->fields['tickets_requester'] ?? 1) ? 'checked' : '') . "> "
-				. __('As requester (creator)')."</label><br>";
-			echo "<label><input type='checkbox' name='tickets_assigned' value='1' "
-				. (($this->fields['tickets_assigned'] ?? 1) ? 'checked' : '') . "> "
-				. __('Assigned to user (technician)')."</label><br>";
-			echo "<label><input type='checkbox' name='tickets_observer' value='1' "
-				. (($this->fields['tickets_observer'] ?? 0) ? 'checked' : '') . "> "
-				. __('As observer')."</label>";
+			echo "<td colspan='2' style='padding-left: 30px;'>";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"ticket-types\", true); return false;' style='margin-right: 15px;'>".__('Select All')."</a>";
+			echo " | ";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"ticket-types\", false); return false;'>".__('Deselect All')."</a>";
 			echo "</td>";
 			echo "</tr>";
 
-			echo "<tr class='tab_bg_1'>";
-			echo "<td>".__('Ticket status filter')."</td>";
+			echo "<tr class='tab_bg_1 ticket-types'>";
+			echo "<td style='padding-left: 30px;'>".__('Include requester tickets')."</td>";
 			echo "<td>";
-			echo "<label><input type='checkbox' name='tickets_status_new' value='1' "
-				. (($this->fields['tickets_status_new'] ?? 1) ? 'checked' : '') . "> "
-				. __('New')."</label> ";
-			echo "<label><input type='checkbox' name='tickets_status_assigned' value='1' "
-				. (($this->fields['tickets_status_assigned'] ?? 1) ? 'checked' : '') . "> "
-				. __('Processing (assigned)')."</label> ";
-			echo "<label><input type='checkbox' name='tickets_status_planned' value='1' "
-				. (($this->fields['tickets_status_planned'] ?? 1) ? 'checked' : '') . "> "
-				. __('Processing (planned)')."</label><br>";
-			echo "<label><input type='checkbox' name='tickets_status_pending' value='1' "
-				. (($this->fields['tickets_status_pending'] ?? 1) ? 'checked' : '') . "> "
-				. __('Pending')."</label> ";
-			echo "<label><input type='checkbox' name='tickets_status_solved' value='1' "
-				. (($this->fields['tickets_status_solved'] ?? 0) ? 'checked' : '') . "> "
-				. __('Solved')."</label> ";
-			echo "<label><input type='checkbox' name='tickets_status_closed' value='1' "
-				. (($this->fields['tickets_status_closed'] ?? 0) ? 'checked' : '') . "> "
-				. __('Closed')."</label>";
+			Dropdown::showYesNo('tickets_requester', $this->fields['tickets_requester'] ?? 1, -1, [
+				'use_checkbox' => true,
+			]);
 			echo "</td>";
 			echo "</tr>";
 
-			echo "<tr class='tab_bg_1'>";
-			echo "<td>".__('Ticket fields to include')."</td>";
+			echo "<tr class='tab_bg_1 ticket-types'>";
+			echo "<td style='padding-left: 30px;'>".__('Include assigned tickets')."</td>";
 			echo "<td>";
-			$ticketFields = [
-				'tickets_field_id'          => __('ID'),
-				'tickets_field_title'       => __('Title'),
-				'tickets_field_status'      => __('Status'),
-				'tickets_field_priority'    => __('Priority'),
-				'tickets_field_category'    => __('Category'),
-				'tickets_field_urgency'     => __('Urgency'),
-				'tickets_field_impact'      => __('Impact'),
-				'tickets_field_date'        => __('Opening date'),
-				'tickets_field_closedate'   => __('Close date'),
-				'tickets_field_solvedate'   => __('Resolution date'),
-				'tickets_field_description' => __('Description'),
-				'tickets_field_entity'      => __('Entity'),
-				'tickets_field_requester'   => __('Requester'),
-				'tickets_field_assigned'    => __('Assigned to'),
-				'tickets_field_location'    => __('Location'),
+			Dropdown::showYesNo('tickets_assigned', $this->fields['tickets_assigned'] ?? 1, -1, [
+				'use_checkbox' => true,
+			]);
+			echo "</td>";
+			echo "</tr>";
+
+			echo "<tr class='tab_bg_1 ticket-types'>";
+			echo "<td style='padding-left: 30px;'>".__('Include observer tickets')."</td>";
+			echo "<td>";
+			Dropdown::showYesNo('tickets_observer', $this->fields['tickets_observer'] ?? 0, -1, [
+				'use_checkbox' => true,
+			]);
+			echo "</td>";
+			echo "</tr>";
+
+			// SUB-SECTION: Ticket Status
+			echo "<tr class='tab_bg_2'><td colspan='2' style='padding: 8px 15px;'>";
+			echo "<strong>".__('Ticket Status Filters')."</strong>";
+			$tooltip = __('Filter which tickets to send based on their current status (new, assigned, solved, closed, etc.)');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td></tr>";
+
+			// Select All / Deselect All for Ticket Status
+			echo "<tr class='tab_bg_1'>";
+			echo "<td colspan='2' style='padding-left: 30px;'>";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"ticket-status\", true); return false;' style='margin-right: 15px;'>".__('Select All')."</a>";
+			echo " | ";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"ticket-status\", false); return false;'>".__('Deselect All')."</a>";
+			echo "</td>";
+			echo "</tr>";
+
+			$ticketStatuses = [
+				'tickets_status_new'      => __('Include New tickets'),
+				'tickets_status_assigned' => __('Include Assigned tickets'),
+				'tickets_status_planned'  => __('Include Planned tickets'),
+				'tickets_status_pending'  => __('Include Pending tickets'),
+				'tickets_status_solved'   => __('Include Solved tickets'),
+				'tickets_status_closed'   => __('Include Closed tickets'),
 			];
-			$i = 0;
-			foreach ($ticketFields as $field => $label) {
-				if ($i % 3 === 0 && $i > 0) echo "<br>";
-				echo "<label style='display: inline-block; min-width: 180px;'><input type='checkbox' name='$field' value='1' "
-					. (($this->fields[$field] ?? 1) ? 'checked' : '') . "> "
-					. $label."</label> ";
-				$i++;
+			foreach ($ticketStatuses as $field => $label) {
+				$defaultValue = in_array($field, ['tickets_status_solved', 'tickets_status_closed']) ? 0 : 1;
+				echo "<tr class='tab_bg_1 ticket-status'>";
+				echo "<td style='padding-left: 30px;'>".$label."</td>";
+				echo "<td>";
+				Dropdown::showYesNo($field, $this->fields[$field] ?? $defaultValue, -1, [
+					'use_checkbox' => true,
+				]);
+				echo "</td>";
+				echo "</tr>";
 			}
+
+			// SUB-SECTION: Ticket Fields
+			echo "<tr class='tab_bg_2'><td colspan='2' style='padding: 8px 15px;'>";
+			echo "<strong>".__('Ticket Fields to Include')."</strong>";
+			$tooltip = __('Select which ticket information to send to the agent (ID, title, status, priority, description, etc.)');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td></tr>";
+
+			// Select All / Deselect All for Ticket Fields
+			echo "<tr class='tab_bg_1'>";
+			echo "<td colspan='2' style='padding-left: 30px;'>";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"ticket-fields\", true); return false;' style='margin-right: 15px;'>".__('Select All')."</a>";
+			echo " | ";
+			echo "<a href='#' onclick='toggleAllCheckboxes(\"ticket-fields\", false); return false;'>".__('Deselect All')."</a>";
+			echo "</td>";
+			echo "</tr>";
+
+			$ticketFields = [
+				'tickets_field_id'          => __('Include ID'),
+				'tickets_field_title'       => __('Include Title'),
+				'tickets_field_status'      => __('Include Status'),
+				'tickets_field_priority'    => __('Include Priority'),
+				'tickets_field_category'    => __('Include Category'),
+				'tickets_field_urgency'     => __('Include Urgency'),
+				'tickets_field_impact'      => __('Include Impact'),
+				'tickets_field_date'        => __('Include Opening date'),
+				'tickets_field_closedate'   => __('Include Close date'),
+				'tickets_field_solvedate'   => __('Include Resolution date'),
+				'tickets_field_description' => __('Include Description'),
+				'tickets_field_entity'      => __('Include Entity'),
+				'tickets_field_requester'   => __('Include Requester'),
+				'tickets_field_assigned'    => __('Include Assigned to'),
+				'tickets_field_location'    => __('Include Location'),
+			];
+			foreach ($ticketFields as $field => $label) {
+				echo "<tr class='tab_bg_1 ticket-fields'>";
+				echo "<td style='padding-left: 30px;'>".$label."</td>";
+				echo "<td>";
+				Dropdown::showYesNo($field, $this->fields[$field] ?? 1, -1, [
+					'use_checkbox' => true,
+				]);
+				echo "</td>";
+				echo "</tr>";
+			}
+
+			// SUB-SECTION: Profile-based filtering
+			echo "<tr class='tab_bg_2'><td colspan='2' style='padding: 8px 15px;'>";
+			echo "<strong>".__('Profile-based Configuration')."</strong>";
+			echo "</td></tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td style='padding-left: 30px;'>".__('Enable profile-based filtering');
+			$tooltip = __('When enabled, ticket visibility is automatically adjusted based on user profile:') . "\n\n" .
+			           __('• Normal users: Only see their own requester tickets (open statuses only)') . "\n" .
+			           __('• Technicians: See requester + assigned tickets (with configured status filters)') . "\n" .
+			           __('• Super-admins: See all configured tickets without restrictions') . "\n\n" .
+			           __('When disabled, all users see tickets according to the manual configuration above.');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td>";
+			echo "<td>";
+			Dropdown::showYesNo('tickets_profile_filter', $this->fields['tickets_profile_filter'] ?? 0, -1, [
+				'use_checkbox' => true,
+			]);
 			echo "</td>";
 			echo "</tr>";
 		}
@@ -658,6 +736,11 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 			if (!$DB->fieldExists($table, $field)) {
 				$migration->addField($table, $field, 'bool', ['value' => 1]);
 			}
+		}
+
+		// Profile-based filtering
+		if (!$DB->fieldExists($table, 'tickets_profile_filter')) {
+			$migration->addField($table, 'tickets_profile_filter', 'bool', ['value' => 0]);
 		}
 	}
 }

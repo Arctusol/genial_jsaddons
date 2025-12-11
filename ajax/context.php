@@ -193,6 +193,35 @@ function getTicketsForUser($userId, $cfg) {
 	$limit = (int)($cfg['tickets_limit'] ?? 3);
 	$limit = max(1, min(100, $limit)); // Ensure between 1-100
 
+	// Apply profile-based filtering if enabled
+	if (!empty($cfg['tickets_profile_filter'])) {
+		// Determine user profile level
+		$isSuperAdmin = Config::canUpdate(); // Super-admin with config rights
+		$isTechnician = Session::haveRight('ticket', UPDATE); // Technician with ticket update rights
+
+		if (!$isSuperAdmin) {
+			if (!$isTechnician) {
+				// Normal user: Override to show only requester tickets with open statuses
+				$cfg['tickets_requester'] = 1;
+				$cfg['tickets_assigned'] = 0;
+				$cfg['tickets_observer'] = 0;
+				$cfg['tickets_status_new'] = 1;
+				$cfg['tickets_status_assigned'] = 1;
+				$cfg['tickets_status_planned'] = 1;
+				$cfg['tickets_status_pending'] = 1;
+				$cfg['tickets_status_solved'] = 0;
+				$cfg['tickets_status_closed'] = 0;
+			} else {
+				// Technician/Admin: Show requester + assigned tickets, all configured statuses
+				$cfg['tickets_requester'] = 1;
+				$cfg['tickets_assigned'] = 1;
+				$cfg['tickets_observer'] = 0;
+				// Keep configured status filters
+			}
+		}
+		// Super-admin: No restrictions, use configured settings as-is
+	}
+
 	// Build status filter
 	$statusFilter = [];
 	if (!empty($cfg['tickets_status_new'])) $statusFilter[] = Ticket::INCOMING;
