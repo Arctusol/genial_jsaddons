@@ -70,6 +70,7 @@ function plugin_jsaddons_uninstall(){
 }
 
 function plugin_jsaddons_login(){
+	global $CFG_GLPI;
 	$version = Plugin::getInfo('jsaddons', 'version');
-	echo Html::script(Plugin::getWebDir('jsaddons', false)."/js/jsaddons.js", ['version' => $version]);
+	echo Html::script($CFG_GLPI['root_doc'] . '/plugins/jsaddons/js/jsaddons.js', ['version' => $version]);
 }

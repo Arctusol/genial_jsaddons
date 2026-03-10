@@ -34,7 +34,8 @@
  ---------------------------------------------------------------------- */
  
 if (!defined('GLPI_ROOT')) {
-	die("Sorry. You can't access this file directly");
+	http_response_code(403);
+	exit("Sorry. You can't access this file directly");
 }
 
 class PluginJsaddonsJsaddon extends CommonDBTM {
@@ -49,7 +50,7 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 		$menu = [];
 		if (Config::canUpdate()) {
 			$menu['title'] = self::getMenuName();
-			$menu['page']  = '/' . Plugin::getWebDir('jsaddons', false) . '/front/jsaddon.php';
+			$menu['page']  = '/plugins/jsaddons/front/jsaddon.php';
 			$menu['icon']  = self::getIcon();
 		}
 		if (count($menu)) {
@@ -554,7 +555,10 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 		$script=[];
 		$iterator=$DB->request($query);
 		foreach($iterator as $row) {
-			$file=Plugin::getPhpDir('jsaddons')."/js/".$row['filename'];
+			$file=GLPI_ROOT."/plugins/jsaddons/public/js/".$row['filename'];
+			if (!file_exists($file)) {
+				$file=GLPI_ROOT."/plugins/jsaddons/js/".$row['filename'];
+			}
 			if (file_exists($file)) {
 				$content=file_get_contents($file);
 				$script[]=str_replace(
@@ -576,7 +580,7 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 						'##CTX_ASSETS##'
 					],
 					[
-						$row['key'],
+						preg_replace('/[^a-zA-Z0-9_\-]/', '', $row['key'] ?? ''),
 						(int)($row['auto_open_enabled'] ?? 0),
 						(int)($row['auto_open_delay_ms'] ?? 3000),
 						(int)($row['context_enabled'] ?? 1),
@@ -617,20 +621,15 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 				`key` varchar(255) COLLATE utf8_unicode_ci NULL,
 				PRIMARY KEY (`id`)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;";
-			$DB->query($query) or die($DB->error());
+			if (method_exists($DB, 'doQuery')) {
+				$DB->doQuery($query);
+			} else {
+				$DB->query($query);
+			}
 
 			$jsaddons=new self();
 			$list=[
 				[
-					'name'=>'Metricool',
-					'filename'=>'metricool.js'
-				],[
-					'name'=>'Tawk.to',
-					'filename'=>'tawkto.js',
-				],[
-					'name'=>'Google Analytics',
-					'filename'=>'gtag.js',
-				],[
 					'name'=>'Genial Agent',
 					'filename'=>'genial.js',
 				]
@@ -641,6 +640,10 @@ class PluginJsaddonsJsaddon extends CommonDBTM {
 					'filename'=>$value['filename']
 				]);
 			}
+		} else {
+			// Clean up removed addon templates on upgrade (existing installs only)
+			$removedAddons = ['metricool.js', 'tawkto.js', 'gtag.js'];
+			$DB->delete($table, ['filename' => $removedAddons]);
 		}
 
 		// Schema updates for auto-open options

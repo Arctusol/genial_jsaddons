@@ -24,19 +24,13 @@ All modifications are released under the same GNU AGPLv3 license as the original
 
 Currently, **JS Addons** supports:
 
-Analytics:
-  - [Metricool](http://mtr.cool/yfuhbk)
-  - [Google Analytics](https://analytics.google.com)
-
-Chat:
-  - [Tawk.to](https://www.tawk.to/?pid=snaotzu)
-  - [Genial Agent](https://wearegenial.com)
+  - [Genial Agent](https://wearegenial.com) - AI chat agent with GLPI context injection
 
 ## How to use
 
 ### Install
 
-Install the plugin as usual or using the new GLPI 9.5 Marketplace.
+Install the plugin as usual. Compatible with GLPI 10.0.x and 11.0.x.
 
 ### Permissions
 
@@ -52,36 +46,6 @@ Click on the one you want to configure. You need the Key, Tag, URL or whatever c
 
 Note: Setting up every service is out of the scope of this . Each of them has its own support; you can contact to get the codes or learn how to use them.
 
-#### Metricool
-
-In order to use it, create a new brand and choose it. Click on Web/Blog and them on the Connect Web button.
-
-Choose Tracking pixel. There is an html code like this one:
-
-```
-<img src="https://tracker.metricool.com/c3po.jpg?hash=XXXXXXXXXXXXXXXXXXXXXXXXXXXXX"/>
-```
-
-Copy the hash, paste it to the Metricool form and activate it. You need to visit Metricool Real Time Dashboard in order to check if it is fully working.
-
-#### Google Analytics
-
-Google Analytics uses a Global Site Tag or **gtag** identified as GA_TRACKING_ID with this structure: 
-
-**G-XXXXXXXXXX**.
-
-Copy it, paste it to the Google Analytics form and activate it. You need to visit Google Analytics in order to check if it is fully working.
-
-Realtime report will show your current users.
-
-#### Tawk.to
-
-Login to your tawk.to dashboard. Click on Administration, and choose the property you want to configure. Select Channels > Chat Widget.
-
-On Direct Chat Link there is a URL with this structure tawk.to/chat/**XXXXXXXXXXXXXXXXXXXXXXXX/XXXXXXX**
-
-Copy the string after  tawk.to/chat/ and paste it to the Tawk.to form. Activate it. The Tawk.to widget will appear on the bottom right corner of GLPI.
-
 #### Genial Agent
 
 Login to your Genial dashboard at [wearegenial.com](https://wearegenial.com). Navigate to your agent settings to find your Agent ID.
@@ -90,15 +54,140 @@ The Agent ID has this structure: **cmg5bctix01jq0dpp3wb71lwc**
 
 Copy your Agent ID and paste it into the Genial Agent form. Activate it. The Genial Agent chat bubble will appear in your GLPI interface.
 
-## Adding new Services
+**⚠️ Important:** The Genial Agent integration includes automatic GLPI context injection. When users interact with the agent, their GLPI profile information (name, email, entity, location, etc.) is automatically sent to provide personalized assistance. This requires the `ajax/context.php` file to have proper read permissions (644).
 
-We are glad to support new services. Please open an issue and give us all the needed information, to be added to next release.
+##### Performance & Database Load
 
-## Support this plugin
+The Genial Agent integration fetches user context on **every page load**. To minimize database load:
 
-By registering using our referral link, you are supporting the development of this plugin.
+**Optimizations implemented:**
+- ✅ **Optimized ticket queries** - Uses JOIN instead of N+1 queries for category, entity, and location (reduces 3×N queries)
+- ✅ **Configurable ticket limit** - Default: 3 tickets (max: 100)
+- ✅ **Selective field loading** - Only enabled fields are included in queries
 
-Please use this links to:
+**Database queries per page load:**
+- **Without tickets enabled:** ~3-5 queries (user info, email, entity, location)
+- **With tickets enabled (default 3 tickets):** ~11 queries (base queries + 3 tickets + 2×3 for requester/assigned users)
+- **With tickets enabled (max 100 tickets):** ~203 queries (base + 100 tickets + 2×100 for users)
 
-- Get a free chat for your website: [Tawk.to](https://www.tawk.to/?pid=snaotzu)
-- Get free comprehensible analytics for your website and Social Networks: [Metricool](http://mtr.cool/yfuhbk)
+**Recommendations:**
+1. **Keep ticket limit low** (3-10 recommended) for production environments
+2. **Disable unused fields** in Genial configuration to reduce query complexity
+3. **Monitor database load** if enabling for many simultaneous users (50+)
+4. **Consider caching** for high-traffic instances (not currently implemented)
+
+**For high-traffic deployments (100+ concurrent users):**
+- Consider implementing a caching layer (Redis/Memcached) for context data (TTL: 30-60s)
+- Monitor `ajax/context.php` response time in production
+- Disable ticket fetching if not essential for your use case
+
+#### Genial Agent – Contexte envoyé
+
+- Source des données :
+   - `ajax/context.php` lit la session GLPI (utilisateur déjà authentifié) et charge `User`, `Entity`, `Location`, et l’email par défaut via `UserEmail::getDefaultForUser`.
+   - Aucune authentification supplémentaire : la session courante GLPI doit exister (vérifiée par `Session::checkLoginUser`).
+- Champs retournés par `context.php` (JSON) :
+   - `user_id`, `firstname`, `lastname`, `email`
+   - `phone`, `mobile`
+   - `profile_name`
+   - `entity_id`, `entity_name`
+   - `location_id`, `location_name`
+   - `business_unit` (stocké dans `User.comment`)
+- Côté navigateur : `js/genial.js` fait un `fetch` sur `ajax/context.php` puis envoie ces données à l’iframe du widget Genial via `postMessage` (`type: "contextData"`, `payload` = JSON stringify du contexte). Plusieurs tentatives sont faites pour trouver l’iframe.
+
+Diagramme de flux (mermaid) :
+
+```mermaid
+sequenceDiagram
+      participant Browser as Navigateur GLPI
+      participant Context as /plugins/jsaddons/ajax/context.php
+      participant GLPI as GLPI (session & DB)
+      participant Widget as Iframe Genial
+
+      Browser->>Context: GET contexte (fetch)
+      Context->>GLPI: Lit session + User/Entity/Location
+      GLPI-->>Context: Données utilisateur (JSON)
+      Context-->>Browser: {user_id, firstname, lastname, email, phone, mobile, profile_name, entity_id/name, location_id/name, business_unit}
+      Browser->>Widget: postMessage type=contextData payload=JSON
+      Widget-->>Browser: (consomme pour pré-remplir le query)
+```
+
+## Development with Docker
+
+### Prerequisites
+
+- Docker and Docker Compose installed
+- Git
+
+### Local Development Setup
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/arctusol/jsaddons.git
+   cd jsaddons
+   ```
+
+2. **Ensure proper file permissions:**
+   ```bash
+   chmod 644 ajax/context.php
+   ```
+
+3. **Start the Docker environment:**
+   ```bash
+   docker-compose up -d
+   ```
+
+   This will:
+   - Start a MariaDB 10.11 database
+   - Build and start GLPI 10.0.15 with Apache/PHP 8.1
+   - Mount the jsaddons plugin as a read-only volume
+   - Expose GLPI on http://localhost:8080
+
+4. **Access GLPI:**
+   - URL: http://localhost:8080
+   - Default credentials: `glpi/glpi`
+
+5. **Install and activate the plugin:**
+   - Navigate to Setup > Plugins
+   - Click "Install" on JS Addons
+   - Click "Enable"
+
+### Making Changes
+
+The plugin files are mounted as volumes, so changes are reflected immediately. For JavaScript changes:
+
+```bash
+# Restart GLPI container to reload JS files
+docker-compose restart glpi
+```
+
+### Stopping the Environment
+
+```bash
+docker-compose down
+```
+
+To remove all data (database, files, etc.):
+```bash
+docker-compose down -v
+```
+
+### Viewing Logs
+
+```bash
+# GLPI application logs
+docker-compose logs -f glpi
+
+# Database logs
+docker-compose logs -f mysql
+```
+
+### Architecture
+
+- **Dockerfile.glpi**: Custom GLPI 10.0.15 image with PHP 8.1
+- **docker-compose.yml**: Orchestrates MySQL and GLPI services
+- **scripts/init-glpi.sh**: Automated GLPI installation script (not currently used, manual setup required)
+
+## Support
+
+Please open an issue for bug reports or feature requests.

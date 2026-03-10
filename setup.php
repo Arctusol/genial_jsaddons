@@ -33,10 +33,10 @@
  @since     2020-2022
  ---------------------------------------------------------------------- */
 
-define('PLUGIN_JSADDONS_VERSION','2.0.0');
+define('PLUGIN_JSADDONS_VERSION','3.0.0');
 
 define('PLUGIN_JSADDONS_MIN_GLPI','10.0');
-define('PLUGIN_JSADDONS_MAX_GLPI','11.0');
+define('PLUGIN_JSADDONS_MAX_GLPI','12.0');
 
 
 function plugin_version_jsaddons(){
@@ -64,5 +64,19 @@ function plugin_init_jsaddons(){
 		];
 		$PLUGIN_HOOKS['add_javascript']['jsaddons'][]="js/jsaddons.js";
 		$PLUGIN_HOOKS['display_login']['jsaddons']="plugin_jsaddons_login";
+
+		// GLPI 11+: register AJAX and front scripts with the firewall
+		if (method_exists('Glpi\Http\Firewall', 'addPluginStrategyForLegacyScripts')) {
+			\Glpi\Http\Firewall::addPluginStrategyForLegacyScripts(
+				'jsaddons',
+				'#^/ajax/.*\.php$#',
+				\Glpi\Http\Firewall::STRATEGY_AUTHENTICATED
+			);
+			\Glpi\Http\Firewall::addPluginStrategyForLegacyScripts(
+				'jsaddons',
+				'#^/front/.*\.php$#',
+				\Glpi\Http\Firewall::STRATEGY_AUTHENTICATED
+			);
+		}
 	}
 }
