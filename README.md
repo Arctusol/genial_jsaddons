@@ -50,8 +50,6 @@ Note: Setting up every service is out of the scope of this . Each of them has it
 
 Login to your Genial dashboard at [wearegenial.com](https://wearegenial.com). Navigate to your agent settings to find your Agent ID.
 
-The Agent ID has this structure: **cmg5bctix01jq0dpp3wb71lwc**
-
 Copy your Agent ID and paste it into the Genial Agent form. Activate it. The Genial Agent chat bubble will appear in your GLPI interface.
 
 **⚠️ Important:** The Genial Agent integration includes automatic GLPI context injection. When users interact with the agent, their GLPI profile information (name, email, entity, location, etc.) is automatically sent to provide personalized assistance. This requires the `ajax/context.php` file to have proper read permissions (644).
