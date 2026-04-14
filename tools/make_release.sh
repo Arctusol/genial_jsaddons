@@ -4,22 +4,23 @@
 # make_release.sh
 # Based on fusioninventory-for-glpi make_release.sh
 # Copyright (C) 2018-2019 by TICgal 
-# https://github.com/ticgal/jsaddons
+# Fork: https://github.com/arctusol/genial
+# Original: https://github.com/ticgal/jsaddons
 # -------------------------------------------------------------------------
 # LICENSE
-# This file is part of the jsaddons plugin.
-# jsaddons plugin is free software; you can redistribute it and/or modify
+# This file is part of the genial plugin.
+# genial plugin is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 3 of the License, or
 # (at your option) any later version.
-# jsaddons plugin is distributed in the hope that it will be useful,
+# genial plugin is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 # You should have received a copy of the GNU General Public License
-# along with jsaddons. If not, see <http://www.gnu.org/licenses/>.
+# along with genial. If not, see <http://www.gnu.org/licenses/>.
 # --------------------------------------------------------------------------
-# @package   jsaddons
+# @package   genial
 # @author    TICgal
 # @copyright Copyright (c) 2018-2019 TICgal
 # @license   AGPL License 3.0 or (at your option) any later version
@@ -28,7 +29,7 @@
 # @since     2018
 # --------------------------------------------------------------------------
 
-PLUGINNAME="jsaddons"
+PLUGINNAME="genial"
 
 if [ ! "$#" -eq 2 ]
 then

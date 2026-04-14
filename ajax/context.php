@@ -1,30 +1,30 @@
 <?php
 /*
  -------------------------------------------------------------------------
- JS Addons plugin for GLPI
+ Genial Addons plugin for GLPI
  Copyright (C) 2018 by the TICgal Team.
-
- https://github.com/ticgal/jsaddons
+ Fork: https://github.com/arctusol/genial
+ Original: https://github.com/ticgal/jsaddons
  -------------------------------------------------------------------------
 
  LICENSE
 
- This file is part of the JS Addons plugin.
+ This file is part of the Genial Addons plugin.
 
- JS Addons plugin is free software; you can redistribute it and/or modify
+ Genial Addons plugin is free software; you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
  the Free Software Foundation; either version 3 of the License, or
  (at your option) any later version.
 
- JS Addons plugin is distributed in the hope that it will be useful,
+ Genial Addons plugin is distributed in the hope that it will be useful,
  but WITHOUT ANY WARRANTY; without even the implied warranty of
  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  GNU General Public License for more details.
 
  You should have received a copy of the GNU General Public License
- along with JS Addons. If not, see <http://www.gnu.org/licenses/>.
+ along with Genial Addons. If not, see <http://www.gnu.org/licenses/>.
  --------------------------------------------------------------------------
- @package   JS Addons
+ @package   Genial Addons
  @author    the TICgal team
  @copyright Copyright (c) 2018 TICgal team
  @license   AGPL License 3.0 or (at your option) any later version
@@ -39,7 +39,7 @@ Html::header_nocache();
 
 Session::checkLoginUser();
 
-$cfg = PluginJsaddonsJsaddon::getGenialConfig();
+$cfg = PluginGenialAddon::getGenialConfig();
 
 $context = [];
 

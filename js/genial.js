@@ -8,8 +8,8 @@
 <script>
 // Inject GLPI user context into Genial iframe once loaded.
 (function () {
-  // Reuse base URL set by jsaddons.js, with fallback
-  var baseUrl = window.JSADDONS_BASE_URL || '/plugins/jsaddons';
+  // Reuse base URL set by loader.js, with fallback
+  var baseUrl = window.GENIAL_BASE_URL || '/plugins/genial';
   var ctxUrl = baseUrl + '/ajax/context.php';
   var autoOpenEnabled = ##AUTO_OPEN_ENABLED##; // 0/1 configured in plugin settings
   var autoOpenDelayMs = ##AUTO_OPEN_DELAY_MS##; // delay in ms

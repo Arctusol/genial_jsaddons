@@ -1,30 +1,30 @@
 <?php
 /*
  -------------------------------------------------------------------------
- JS Addons plugin for GLPI
+ Genial Addons plugin for GLPI
  Copyright (C) 2018 by the TICgal Team.
-
- https://github.com/ticgal/jsaddons
+ Fork: https://github.com/arctusol/genial
+ Original: https://github.com/ticgal/jsaddons
  -------------------------------------------------------------------------
 
  LICENSE
 
- This file is part of the JS Addons plugin.
+ This file is part of the Genial Addons plugin.
 
- JS Addons plugin is free software; you can redistribute it and/or modify
+ Genial Addons plugin is free software; you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
  the Free Software Foundation; either version 3 of the License, or
  (at your option) any later version.
 
- JS Addons plugin is distributed in the hope that it will be useful,
+ Genial Addons plugin is distributed in the hope that it will be useful,
  but WITHOUT ANY WARRANTY; without even the implied warranty of
  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  GNU General Public License for more details.
 
  You should have received a copy of the GNU General Public License
- along with JS Addons. If not, see <http://www.gnu.org/licenses/>.
+ along with Genial Addons. If not, see <http://www.gnu.org/licenses/>.
  --------------------------------------------------------------------------
- @package   JS Addons
+ @package   Genial Addons
  @author    the TICgal team
  @copyright Copyright (c) 2018 TICgal team
  @license   AGPL License 3.0 or (at your option) any later version
@@ -33,47 +33,47 @@
  @since     2020-2022
  ---------------------------------------------------------------------- */
 
-define('PLUGIN_JSADDONS_VERSION','3.0.0');
+define('PLUGIN_GENIAL_VERSION','3.0.0');
 
-define('PLUGIN_JSADDONS_MIN_GLPI','10.0');
-define('PLUGIN_JSADDONS_MAX_GLPI','12.0');
+define('PLUGIN_GENIAL_MIN_GLPI','10.0');
+define('PLUGIN_GENIAL_MAX_GLPI','12.0');
 
 
-function plugin_version_jsaddons(){
+function plugin_version_genial(){
 	return [
-		'name'=>'JS Addons',
-		'version'=>PLUGIN_JSADDONS_VERSION,
+		'name'=>'Genial Addons',
+		'version'=>PLUGIN_GENIAL_VERSION,
 		'author'=>'<a href="https://tic.gal">TICgal</a>',
 		'homepage' => 'https://tic.gal/en/jsaddons',
 		'requirements' => [
 			'glpi' => [
-				'min' => PLUGIN_JSADDONS_MIN_GLPI,
-				'max' => PLUGIN_JSADDONS_MAX_GLPI,
+				'min' => PLUGIN_GENIAL_MIN_GLPI,
+				'max' => PLUGIN_GENIAL_MAX_GLPI,
 			]
 		]
 	];
 }
 
-function plugin_init_jsaddons(){
+function plugin_init_genial(){
 	global $PLUGIN_HOOKS,$CFG_GLPI;
-	$PLUGIN_HOOKS['csrf_compliant']['jsaddons']=true;
+	$PLUGIN_HOOKS['csrf_compliant']['genial']=true;
 	$plugin=new Plugin();
-	if ($plugin->isActivated('jsaddons')) {
-		$PLUGIN_HOOKS['menu_toadd']['jsaddons'] = [
-			'config' => 'PluginJsaddonsJsaddon',
+	if ($plugin->isActivated('genial')) {
+		$PLUGIN_HOOKS['menu_toadd']['genial'] = [
+			'config' => 'PluginGenialAddon',
 		];
-		$PLUGIN_HOOKS['add_javascript']['jsaddons'][]="js/jsaddons.js";
-		$PLUGIN_HOOKS['display_login']['jsaddons']="plugin_jsaddons_login";
+		$PLUGIN_HOOKS['add_javascript']['genial'][]="js/loader.js";
+		$PLUGIN_HOOKS['display_login']['genial']="plugin_genial_login";
 
 		// GLPI 11+: register AJAX and front scripts with the firewall
 		if (method_exists('Glpi\Http\Firewall', 'addPluginStrategyForLegacyScripts')) {
 			\Glpi\Http\Firewall::addPluginStrategyForLegacyScripts(
-				'jsaddons',
+				'genial',
 				'#^/ajax/.*\.php$#',
 				\Glpi\Http\Firewall::STRATEGY_AUTHENTICATED
 			);
 			\Glpi\Http\Firewall::addPluginStrategyForLegacyScripts(
-				'jsaddons',
+				'genial',
 				'#^/front/.*\.php$#',
 				\Glpi\Http\Firewall::STRATEGY_AUTHENTICATED
 			);
