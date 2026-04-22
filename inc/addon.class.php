@@ -221,6 +221,37 @@ class PluginGenialAddon extends CommonDBTM {
 			echo "</td>";
 			echo "</tr>";
 
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Widget bottom offset (px)');
+			$tooltip = __('Move the widget higher on the page by the specified number of pixels (default 0)');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td>";
+			echo "<td>";
+			echo Html::input(
+				'widget_bottom_offset',
+				[
+					'value' => $this->fields['widget_bottom_offset'] ?? 0,
+					'type'  => 'number',
+					'min'   => 0,
+				]
+			);
+			echo "</td>";
+			echo "</tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Widget position');
+			$tooltip = __('Choose which side of the screen the widget appears on (default: right)');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td>";
+			echo "<td>";
+			Dropdown::showFromArray(
+				'widget_side',
+				['right' => __('Right'), 'left' => __('Left')],
+				['value' => $this->fields['widget_side'] ?? 'right']
+			);
+			echo "</td>";
+			echo "</tr>";
+
 			// ===== SECTION: CONTEXTE UTILISATEUR =====
 			echo "<tr class='tab_bg_2'><th colspan='2'>";
 			echo "<h3 style='margin: 10px 0;'>".__('User Context')."</h3>";
@@ -546,6 +577,8 @@ class PluginGenialAddon extends CommonDBTM {
 				'assets_field_entity',
 				'assets_field_location',
 				'assets_field_type',
+				'widget_bottom_offset',
+				'widget_side',
 			],
 			'FROM'=>self::getTable(),
 			'WHERE'=>[
@@ -577,7 +610,9 @@ class PluginGenialAddon extends CommonDBTM {
 						'##CTX_ENTITY##',
 						'##CTX_LOCATION##',
 						'##CTX_BU##',
-						'##CTX_ASSETS##'
+						'##CTX_ASSETS##',
+						'##WIDGET_BOTTOM_OFFSET##',
+						'##WIDGET_SIDE##'
 					],
 					[
 						preg_replace('/[^a-zA-Z0-9_\-]/', '', $row['key'] ?? ''),
@@ -594,7 +629,9 @@ class PluginGenialAddon extends CommonDBTM {
 						(int)($row['context_entity'] ?? 1),
 						(int)($row['context_location'] ?? 1),
 						(int)($row['context_business_unit'] ?? 1),
-						(int)($row['assets_enabled'] ?? 1)
+						(int)($row['assets_enabled'] ?? 1),
+						(int)($row['widget_bottom_offset'] ?? 0),
+						json_encode($row['widget_side'] ?? 'right')
 					],
 					$content
 				);
@@ -709,6 +746,16 @@ class PluginGenialAddon extends CommonDBTM {
 			if (!$DB->fieldExists($table, $field)) {
 				$migration->addField($table, $field, 'bool', ['value' => 1]);
 			}
+		}
+
+		// Widget position offset
+		if (!$DB->fieldExists($table, 'widget_bottom_offset')) {
+			$migration->addField($table, 'widget_bottom_offset', 'integer', ['value' => 0]);
+		}
+
+		// Widget side (left/right)
+		if (!$DB->fieldExists($table, 'widget_side')) {
+			$migration->addField($table, 'widget_side', 'string', ['value' => 'right']);
 		}
 
 		// Tickets configuration fields
