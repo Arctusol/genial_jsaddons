@@ -25,6 +25,8 @@
   var ctxLocation     = ##CTX_LOCATION##;
   var ctxBU           = ##CTX_BU##;
   var ctxAssets       = ##CTX_ASSETS##;
+  var widgetBottomOffset = ##WIDGET_BOTTOM_OFFSET##; // px to raise the widget
+  var widgetSide = ##WIDGET_SIDE##; // "left" or "right"
   var maxAttempts = 30; // allow longer wait for iframe in slow/private contexts
 
   function findIframe() {
@@ -94,6 +96,77 @@
     }
   }
 
+  // Raise the widget by the configured pixel offset.
+  // Walks up the DOM from the button to adjust all positioned ancestors,
+  // so invisible wrapper/container elements move too (no ghost click zone).
+  function applyBottomOffset() {
+    if (!widgetBottomOffset) return;
+    var btn = document.querySelector('.chat-widget-button-genial');
+    if (!btn) { setTimeout(applyBottomOffset, 300); return; }
+
+    // Adjust all fixed/absolute ancestors up from the button
+    var el = btn;
+    while (el && el !== document.body) {
+      var pos = getComputedStyle(el).position;
+      if (pos === 'fixed' || pos === 'absolute') {
+        var cur = parseFloat(getComputedStyle(el).bottom);
+        if (!isNaN(cur)) {
+          el.style.setProperty('bottom', (cur + widgetBottomOffset) + 'px', 'important');
+        }
+      }
+      el = el.parentElement;
+    }
+
+    // Also adjust the chat box and its ancestors
+    var box = document.querySelector('.chat-widget-box');
+    if (box) {
+      el = box;
+      while (el && el !== document.body) {
+        var pos = getComputedStyle(el).position;
+        if (pos === 'fixed' || pos === 'absolute') {
+          var cur = parseFloat(getComputedStyle(el).bottom);
+          if (!isNaN(cur) && !el.dataset.genialOffset) {
+            el.dataset.genialOffset = '1';
+            el.style.setProperty('bottom', (cur + widgetBottomOffset) + 'px', 'important');
+          }
+        }
+        el = el.parentElement;
+      }
+    }
+  }
+
+  // Move the widget to the left side of the screen if configured.
+  function applySide() {
+    if (widgetSide !== 'left') return;
+    var btn = document.querySelector('.chat-widget-button-genial');
+    if (!btn) { setTimeout(applySide, 300); return; }
+
+    var selectors = ['.chat-widget-button-genial', '.chat-widget-box'];
+    selectors.forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (el) {
+        var right = getComputedStyle(el).right;
+        el.style.setProperty('right', 'auto', 'important');
+        el.style.setProperty('left', right || '20px', 'important');
+      }
+    });
+
+    // Also mirror positioned ancestors
+    var el = btn;
+    while (el && el !== document.body) {
+      var pos = getComputedStyle(el).position;
+      if ((pos === 'fixed' || pos === 'absolute') && !el.dataset.genialSide) {
+        el.dataset.genialSide = '1';
+        var right = getComputedStyle(el).right;
+        if (right && right !== 'auto') {
+          el.style.setProperty('right', 'auto', 'important');
+          el.style.setProperty('left', right, 'important');
+        }
+      }
+      el = el.parentElement;
+    }
+  }
+
   // Optional auto-open: click the Genial bubble button after configured delay.
   function setupAutoOpen() {
     if (autoOpenEnabled) {
@@ -107,6 +180,8 @@
   }
 
   function init() {
+    applyBottomOffset();
+    applySide();
     if (!contextEnabled) {
       trySend({}, maxAttempts);
       setupAutoOpen();

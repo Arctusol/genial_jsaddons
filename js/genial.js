@@ -25,6 +25,7 @@
   var ctxLocation     = ##CTX_LOCATION##;
   var ctxBU           = ##CTX_BU##;
   var ctxAssets       = ##CTX_ASSETS##;
+  var widgetBottomOffset = ##WIDGET_BOTTOM_OFFSET##; // px to raise the widget
   var maxAttempts = 30; // allow longer wait for iframe in slow/private contexts
 
   function findIframe() {
@@ -94,6 +95,24 @@
     }
   }
 
+  // Raise the widget by the configured pixel offset.
+  function applyBottomOffset() {
+    if (!widgetBottomOffset) return;
+    var selectors = ['.chat-widget-button-genial', '.chat-widget-box'];
+    var found = 0;
+    selectors.forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (el) {
+        el.style.bottom = (parseFloat(getComputedStyle(el).bottom) || 0) + widgetBottomOffset + 'px';
+        found++;
+      }
+    });
+    if (found < selectors.length) {
+      // Widget may not be rendered yet, retry
+      setTimeout(applyBottomOffset, 300);
+    }
+  }
+
   // Optional auto-open: click the Genial bubble button after configured delay.
   function setupAutoOpen() {
     if (autoOpenEnabled) {
@@ -107,6 +126,7 @@
   }
 
   function init() {
+    applyBottomOffset();
     if (!contextEnabled) {
       trySend({}, maxAttempts);
       setupAutoOpen();
