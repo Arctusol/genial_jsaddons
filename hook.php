@@ -70,62 +70,6 @@ function plugin_genial_uninstall(){
 }
 
 function plugin_genial_login(){
-	global $DB;
-
-	// Render the Genial Agent widget directly on the login page.
-	// We must NOT use AJAX/POST here because the user is anonymous
-	// and GLPI 11's Symfony kernel CSRF listener would reject the
-	// request and corrupt the session's CSRF state, breaking login.
-	$table = PluginGenialAddon::getTable();
-	$query = [
-		'SELECT' => ['key', 'auto_open_enabled', 'auto_open_delay_ms', 'widget_bottom_offset', 'widget_side'],
-		'FROM'   => $table,
-		'WHERE'  => [
-			'is_active' => 1,
-			'filename'  => 'genial.js'
-		],
-		'LIMIT' => 1
-	];
-	$row = null;
-	foreach ($DB->request($query) as $r) {
-		$row = $r;
-	}
-	if (!$row || empty($row['key'])) {
-		return;
-	}
-
-	$agentId      = htmlspecialchars(preg_replace('/[^a-zA-Z0-9_\-]/', '', $row['key']));
-	$autoOpen     = (int)($row['auto_open_enabled'] ?? 0);
-	$autoDelay    = (int)($row['auto_open_delay_ms'] ?? 3000);
-	$bottomOffset = (int)($row['widget_bottom_offset'] ?? 0);
-	$side         = ($row['widget_side'] ?? 'right') === 'left' ? 'left' : 'right';
-
-	echo '<div id="genial-agent"></div>';
-	echo '<script agent-id="' . $agentId . '" id="Agent-Bubble-Widget" src="https://cdn.wearegenial.com/integration/chat-bubble-latest.js"></script>';
-	echo '<script>
-(function(){
-  var autoOpen=' . $autoOpen . ',autoDelay=' . $autoDelay . ',offset=' . $bottomOffset . ',side="' . $side . '";
-  function applyOffset(){
-    if(!offset)return;
-    var btn=document.querySelector(".chat-widget-button-genial");
-    if(!btn){setTimeout(applyOffset,300);return;}
-    var el=btn;
-    while(el&&el!==document.body){var p=getComputedStyle(el).position;if(p==="fixed"||p==="absolute"){var c=parseFloat(getComputedStyle(el).bottom);if(!isNaN(c))el.style.setProperty("bottom",(c+offset)+"px","important");}el=el.parentElement;}
-  }
-  function applySide(){
-    if(side!=="left")return;
-    var btn=document.querySelector(".chat-widget-button-genial");
-    if(!btn){setTimeout(applySide,300);return;}
-    [".chat-widget-button-genial",".chat-widget-box"].forEach(function(s){var e=document.querySelector(s);if(e){var r=getComputedStyle(e).right;e.style.setProperty("right","auto","important");e.style.setProperty("left",r||"20px","important");}});
-    var el=btn;while(el&&el!==document.body){var p=getComputedStyle(el).position;if((p==="fixed"||p==="absolute")&&!el.dataset.genialSide){el.dataset.genialSide="1";var r=getComputedStyle(el).right;if(r&&r!=="auto"){el.style.setProperty("right","auto","important");el.style.setProperty("left",r,"important");}}el=el.parentElement;}
-  }
-  function init(){
-    applyOffset();
-    applySide();
-    if(autoOpen)setTimeout(function(){var b=document.querySelector(".chat-widget-button-genial");if(b)b.click();},autoDelay);
-  }
-  if(document.readyState==="complete"||document.readyState==="interactive")init();
-  else document.addEventListener("DOMContentLoaded",init);
-})();
-</script>';
+	// Do not display the widget on the login page.
+	// The user is anonymous and the widget requires authentication context.
 }
