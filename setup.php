@@ -43,8 +43,9 @@ function plugin_version_genial(){
 	return [
 		'name'=>'Genial Addons',
 		'version'=>PLUGIN_GENIAL_VERSION,
-		'author'=>'<a href="https://tic.gal">TICgal</a>',
-		'homepage' => 'https://tic.gal/en/jsaddons',
+		'author'=>'<a href="https://wearegenial.com">Arctusol</a>',
+		'license' => 'AGPLv3+',
+		'homepage' => 'https://wearegenial.com',
 		'requirements' => [
 			'glpi' => [
 				'min' => PLUGIN_GENIAL_MIN_GLPI,
