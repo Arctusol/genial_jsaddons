@@ -81,7 +81,10 @@
     if (iframe && iframe.contentWindow) {
       var send = function () {
         if (contextEnabled) {
-          iframe.contentWindow.postMessage({ type: 'contextData', payload: JSON.stringify(filterContext(payload)) }, 'https://cdn.wearegenial.com');
+          // Use '*': the first send() fires while the iframe is still about:blank (inheriting the
+          // parent GLPI origin), so pinning factory.wearegenial.com makes the browser drop that
+          // early message. We post to one specific first-party contentWindow, so '*' is acceptable.
+          iframe.contentWindow.postMessage({ type: 'contextData', payload: JSON.stringify(filterContext(payload)) }, '*');
         }
       };
       // Send now and also after iframe load if it fires later

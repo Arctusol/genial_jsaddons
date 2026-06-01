@@ -33,7 +33,7 @@
  @since     2020-2022
  ---------------------------------------------------------------------- */
 
-define('PLUGIN_GENIAL_VERSION','3.0.0');
+define('PLUGIN_GENIAL_VERSION','3.0.1');
 
 define('PLUGIN_GENIAL_MIN_GLPI','10.0');
 define('PLUGIN_GENIAL_MAX_GLPI','12.0');
