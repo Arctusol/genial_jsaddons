@@ -60,6 +60,15 @@ class PluginGenialAddon extends CommonDBTM {
 		return false;
 	}
     
+	/**
+	 * CSRF token allowing the widget to be dragged to a new place.
+	 */
+	public static function getRepositionToken(): string {
+		// Any logged-in user can drag their own bubble, from any page, at any
+		// time. The position is stored per user (getPositionsTable()).
+		return Session::getLoginUserID() ? Session::getNewCSRFToken() : '';
+	}
+
 	public static function getGenialConfig() {
 		global $DB;
 		$table = self::getTable();
@@ -251,6 +260,24 @@ class PluginGenialAddon extends CommonDBTM {
 			);
 			echo "</td>";
 			echo "</tr>";
+
+			echo "<tr class='tab_bg_1'>";
+			echo "<td>".__('Widget side offset (px)');
+			$tooltip = __('Move the widget further from its side of the screen (default 0). Set by dragging in reposition mode.');
+			echo " " . Html::showToolTip($tooltip, ['display' => false]);
+			echo "</td>";
+			echo "<td>";
+			echo Html::input(
+				'widget_side_offset',
+				[
+					'value' => $this->fields['widget_side_offset'] ?? 0,
+					'type'  => 'number',
+					'min'   => 0,
+				]
+			);
+			echo "</td>";
+			echo "</tr>";
+
 
 			// ===== SECTION: CONTEXTE UTILISATEUR =====
 			echo "<tr class='tab_bg_2'><th colspan='2'>";
@@ -579,12 +606,24 @@ class PluginGenialAddon extends CommonDBTM {
 				'assets_field_type',
 				'widget_bottom_offset',
 				'widget_side',
+				'widget_side_offset',
 			],
 			'FROM'=>self::getTable(),
 			'WHERE'=>[
 				'is_active'=>1,
 			]
 		];
+		// Per-user position (set by dragging the bubble) overrides the global default
+		$userPos = [];
+		if (!empty($_SESSION['glpiID'])) {
+			foreach ($DB->request([
+				'FROM'  => self::getPositionsTable(),
+				'WHERE' => ['users_id' => (int)$_SESSION['glpiID']],
+				'LIMIT' => 1,
+			]) as $p) {
+				$userPos = $p;
+			}
+		}
 		$script=[];
 		$iterator=$DB->request($query);
 		foreach($iterator as $row) {
@@ -612,7 +651,9 @@ class PluginGenialAddon extends CommonDBTM {
 						'##CTX_BU##',
 						'##CTX_ASSETS##',
 						'##WIDGET_BOTTOM_OFFSET##',
-						'##WIDGET_SIDE##'
+						'##WIDGET_SIDE##',
+						'##WIDGET_SIDE_OFFSET##',
+						'##REPOSITION_TOKEN##'
 					],
 					[
 						preg_replace('/[^a-zA-Z0-9_\-]/', '', $row['key'] ?? ''),
@@ -630,14 +671,21 @@ class PluginGenialAddon extends CommonDBTM {
 						(int)($row['context_location'] ?? 1),
 						(int)($row['context_business_unit'] ?? 1),
 						(int)($row['assets_enabled'] ?? 1),
-						(int)($row['widget_bottom_offset'] ?? 0),
-						json_encode($row['widget_side'] ?? 'right')
+						(int)($userPos['widget_bottom_offset'] ?? $row['widget_bottom_offset'] ?? 0),
+						json_encode($userPos['widget_side'] ?? $row['widget_side'] ?? 'right'),
+						(int)($userPos['widget_side_offset'] ?? $row['widget_side_offset'] ?? 0),
+						json_encode(self::getRepositionToken())
 					],
 					$content
 				);
 			}
 		}
 		return $script;
+	}
+
+	// Per-user widget position chosen by drag & drop; overrides the global default.
+	public static function getPositionsTable(): string {
+		return 'glpi_plugin_genial_user_positions';
 	}
 
 	public static function install(Migration $migration){
@@ -681,6 +729,26 @@ class PluginGenialAddon extends CommonDBTM {
 			// Clean up removed addon templates on upgrade (existing installs only)
 			$removedAddons = ['metricool.js', 'tawkto.js', 'gtag.js'];
 			$DB->delete($table, ['filename' => $removedAddons]);
+		}
+
+		// Per-user widget positions (drag & drop)
+		$positionsTable = self::getPositionsTable();
+		if (!$DB->tableExists($positionsTable)) {
+			$migration->displayMessage("Installing $positionsTable");
+			$query = "CREATE TABLE IF NOT EXISTS `$positionsTable` (
+				`id` int(11) NOT NULL AUTO_INCREMENT,
+				`users_id` int(11) NOT NULL,
+				`widget_side` varchar(10) COLLATE utf8_unicode_ci NOT NULL DEFAULT 'right',
+				`widget_side_offset` int(11) NOT NULL DEFAULT 0,
+				`widget_bottom_offset` int(11) NOT NULL DEFAULT 0,
+				PRIMARY KEY (`id`),
+				UNIQUE KEY `users_id` (`users_id`)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;";
+			if (method_exists($DB, 'doQuery')) {
+				$DB->doQuery($query);
+			} else {
+				$DB->query($query);
+			}
 		}
 
 		// Schema updates for auto-open options
@@ -756,6 +824,11 @@ class PluginGenialAddon extends CommonDBTM {
 		// Widget side (left/right)
 		if (!$DB->fieldExists($table, 'widget_side')) {
 			$migration->addField($table, 'widget_side', 'string', ['value' => 'right']);
+		}
+
+		// Widget horizontal offset, set by dragging in reposition mode
+		if (!$DB->fieldExists($table, 'widget_side_offset')) {
+			$migration->addField($table, 'widget_side_offset', 'integer', ['value' => 0]);
 		}
 
 		// Tickets configuration fields
