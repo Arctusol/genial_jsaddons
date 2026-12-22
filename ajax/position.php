@@ -48,7 +48,9 @@ Session::checkLoginUser();
 // file runs, with preserve_token, so validate the same way: consuming it here
 // would break the next drag. Body token kept as fallback for GLPI 10.
 // GLPI 12 has no token: its kernel checks the Sec-Fetch-Site/Origin headers.
-if (!PLUGIN_GENIAL_IS_GLPI12) {
+// defined() keeps the check on if setup.php was not loaded: PHP 7.4 reads an
+// undefined constant as true.
+if (!(defined('PLUGIN_GENIAL_IS_GLPI12') && PLUGIN_GENIAL_IS_GLPI12)) {
 	Session::checkCSRF(
 		['_glpi_csrf_token' => $_SERVER['HTTP_X_GLPI_CSRF_TOKEN'] ?? ($_POST['_glpi_csrf_token'] ?? '')],
 		true

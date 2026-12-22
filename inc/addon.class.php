@@ -78,6 +78,7 @@ class PluginGenialAddon extends PluginGenialConfigItem {
 		// time. The position is stored per user (getPositionsTable()).
 		if (PLUGIN_GENIAL_IS_GLPI12) {
 			// GLPI 12 has no CSRF token, but genial.js only allows dragging when it gets one.
+			// It comes back in X-Glpi-Csrf-Token and is ignored.
 			return Session::getLoginUserID() ? 'unused' : '';
 		}
 		return Session::getLoginUserID() ? Session::getNewCSRFToken() : '';
