@@ -38,9 +38,19 @@ if (!defined('GLPI_ROOT')) {
 	exit("Sorry. You can't access this file directly");
 }
 
-class PluginGenialAddon extends CommonDBTM {
-	static $rightname     = 'config';
+// GLPI 12 types CommonGLPI::$rightname, GLPI 10 and 11 do not, and PHP refuses a
+// child property whose type differs from its parent's.
+if (PLUGIN_GENIAL_IS_GLPI12) {
+	abstract class PluginGenialConfigItem extends CommonDBTM {
+		public static string $rightname = 'config';
+	}
+} else {
+	abstract class PluginGenialConfigItem extends CommonDBTM {
+		public static $rightname = 'config';
+	}
+}
 
+class PluginGenialAddon extends PluginGenialConfigItem {
 	public static function getTypeName($nb = 0) {
 		return __('Genial Addons');
 	}
@@ -66,6 +76,10 @@ class PluginGenialAddon extends CommonDBTM {
 	public static function getRepositionToken(): string {
 		// Any logged-in user can drag their own bubble, from any page, at any
 		// time. The position is stored per user (getPositionsTable()).
+		if (PLUGIN_GENIAL_IS_GLPI12) {
+			// GLPI 12 has no CSRF token, but genial.js only allows dragging when it gets one.
+			return Session::getLoginUserID() ? 'unused' : '';
+		}
 		return Session::getLoginUserID() ? Session::getNewCSRFToken() : '';
 	}
 

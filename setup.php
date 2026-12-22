@@ -33,10 +33,13 @@
  @since     2020-2022
  ---------------------------------------------------------------------- */
 
-define('PLUGIN_GENIAL_VERSION','3.4.0');
+define('PLUGIN_GENIAL_VERSION','3.5.0');
 
 define('PLUGIN_GENIAL_MIN_GLPI','10.0');
-define('PLUGIN_GENIAL_MAX_GLPI','12.0');
+define('PLUGIN_GENIAL_MAX_GLPI','12.0.99');
+
+// The only version switch: everything specific to GLPI 12 depends on it.
+define('PLUGIN_GENIAL_IS_GLPI12',version_compare(GLPI_VERSION,'12.0','>='));
 
 
 function plugin_version_genial(){
