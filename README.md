@@ -30,7 +30,9 @@ Currently, **JS Addons** supports:
 
 ### Install
 
-Install the plugin as usual. Compatible with GLPI 10.0.x and 11.0.x.
+Install the plugin as usual. Compatible with GLPI 10.0.x, 11.0.x and 12.0.x.
+
+After upgrading GLPI itself to version 12, GLPI suspends all plugins. Resume them from the plugins page or with `php bin/console plugin:resume_execution`, then update Genial Addons to 3.5.0 or later. Settings and saved widget positions are kept.
 
 ### Permissions
 

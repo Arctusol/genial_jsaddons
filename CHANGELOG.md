@@ -1,4 +1,12 @@
 # JS Addons GLPI Plugin CHANGELOG
+## 3.5.0 - Unreleased
+### Features
+- GLPI 12.0 compatibility. GLPI 10.0 and 11.0 are still supported.
+### Fixes
+- GLPI 12 refused the plugin: the maximum supported version is now 12.0.x.
+- GLPI 12 types `CommonGLPI::$rightname`, which made the plugin class fail to load. The property is now declared with the type the running GLPI version expects.
+- GLPI 12 has no CSRF tokens any more, which would have silently disabled drag & drop repositioning. The plugin no longer asks for one there; GLPI itself refuses cross-site requests. GLPI 10 and 11 still check the token.
+
 ## 3.4.0 - 2026-07-27
 ### Features
 - Per-user drag & drop widget repositioning: any logged-in user can move the Genial bubble by dragging it, from any page, at any time. A plain click still opens the chat (5px threshold). While dragging, a visual clone follows the cursor (the real widget never moves mid-drag, so the CDN bundle's own CSS cannot interfere); on drop the position is applied in place — no page reload.
