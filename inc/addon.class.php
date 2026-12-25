@@ -61,7 +61,8 @@ class PluginGenialAddon extends PluginGenialConfigItem {
 		if (Config::canUpdate()) {
 			$menu['title'] = self::getMenuName();
 			// GLPI 10 serves a marketplace install under /marketplace/, GLPI 11+ serves both under /plugins/.
-			$dir = version_compare(GLPI_VERSION, '11.0', '<') ? basename(dirname(__DIR__, 2)) : 'plugins';
+			$inMarketplace = basename(dirname(__DIR__, 2)) === 'marketplace';
+			$dir = version_compare(GLPI_VERSION, '11.0', '<') && $inMarketplace ? 'marketplace' : 'plugins';
 			$menu['page']  = "/$dir/genial/front/addon.php";
 			$menu['icon']  = self::getIcon();
 		}
