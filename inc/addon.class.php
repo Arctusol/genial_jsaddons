@@ -642,9 +642,9 @@ class PluginGenialAddon extends PluginGenialConfigItem {
 		$script=[];
 		$iterator=$DB->request($query);
 		foreach($iterator as $row) {
-			$file=GLPI_ROOT."/plugins/genial/public/js/".$row['filename'];
+			$file=dirname(__DIR__)."/public/js/".$row['filename'];
 			if (!file_exists($file)) {
-				$file=GLPI_ROOT."/plugins/genial/js/".$row['filename'];
+				$file=dirname(__DIR__)."/js/".$row['filename'];
 			}
 			if (file_exists($file)) {
 				$content=file_get_contents($file);
