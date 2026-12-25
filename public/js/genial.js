@@ -106,6 +106,10 @@
       if (!iframe.dataset.genialLoadHooked) {
         iframe.dataset.genialLoadHooked = '1';
         iframe.addEventListener('load', function () { send(); }, { once: true });
+        // The chat app starts listening after 'load', so that message can be lost: it says when it is ready.
+        window.addEventListener('message', function (e) {
+          if (e.source === iframe.contentWindow && e.data && e.data.type === 'chatbotReady') { send(); }
+        });
       }
     } else if (attemptsLeft > 0) {
       setTimeout(function () { trySend(payload, attemptsLeft - 1); }, 200);
@@ -324,7 +328,8 @@
     if (autoOpenEnabled) {
       setTimeout(function () {
         var bubbleButton = document.querySelector(BUTTON_SELECTOR);
-        if (bubbleButton) {
+        // The widget reopens by itself a chat left open: a click would then close it.
+        if (bubbleButton && !bubbleButton.classList.contains('is-open')) {
           bubbleButton.click();
         }
       }, autoOpenDelayMs);
