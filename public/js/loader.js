@@ -4,7 +4,7 @@ $(function(){
 	var baseUrl = '';
 	for (var i = 0; i < scripts.length; i++) {
 		var src = scripts[i].src;
-		var match = src.match(/^(.*\/plugins\/genial)/);
+		var match = src.match(/^(.*\/(?:plugins|marketplace)\/genial)/);
 		if (match) {
 			baseUrl = match[1];
 			break;

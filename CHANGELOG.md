@@ -5,7 +5,7 @@
 ### Fixes
 - GLPI 12 refused the plugin: the maximum supported version is now 12.0.x.
 - GLPI 12 types `CommonGLPI::$rightname`, which made the plugin class fail to load. The property is now declared with the type the running GLPI version expects.
-- The widget never appeared when the plugin was installed in the `marketplace` folder: its script was only looked up under `plugins/`.
+- The widget never appeared when the plugin was installed in the `marketplace` folder: its script was only looked up under `plugins/`. On GLPI 10, the settings menu link was wrong too.
 - The GLPI context could be lost when the chat page was slow to start. It is now also sent when the chat says it is ready.
 - Auto-open closed a chat the user had left open on the previous page.
 - GLPI 12 has no CSRF tokens any more, which would have silently disabled drag & drop repositioning. The plugin no longer asks for one there; GLPI itself refuses cross-site requests. GLPI 10 and 11 still check the token.
